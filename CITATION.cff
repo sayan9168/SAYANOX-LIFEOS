@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use SAYANOX LIFEOS in research, please cite the archived software record."
+title: "SAYANOX LIFEOS: Living Intelligence & Adaptive Systems Research Engine"
+version: 1.0.0
+doi: 10.5281/zenodo.25472041
+url: "https://github.com/sayan9168/SAYANOX-LIFEOS"
+authors:
+  - name: "SAYANOX"
+license: Apache-2.0
+type: software

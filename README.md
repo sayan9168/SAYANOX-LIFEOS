@@ -83,6 +83,10 @@ The `lifeos.research` API adds an explicitly tentative, falsifiable hypothesis p
 
 For an example: `from lifeos.research import symbolic_regression; result = symbolic_regression(X, y, seed=7)`. CLI workflows include `lifeos hypothesis --input data.csv --target prey --output artifacts/hypothesis.json`, `lifeos compete --input data.csv --target prey --seed 7 --output artifacts/competition.json`, `lifeos symbolic --input data.csv --target prey --output artifacts/symbolic.json`, `lifeos compare-reports --first a.json --second b.json --output comparison.json`, and `lifeos bundle --report a.json --configuration config.json --output experiment.zip` followed by `lifeos validate-bundle --input experiment.zip --output validation.json`. The competition split is row-wise random and therefore must not be applied to time-dependent data as a forecasting estimate.
 
+## Cite this software
+
+If you use SAYANOX LIFEOS in research, consult the archived software citation [DOI 10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041). Citation metadata is provided in [CITATION.cff](CITATION.cff); see the [citation and reproducibility guide](docs/CITATION.md). Cite the precise archived version actually used.
+
 ## License
 
-Apache-2.0. See LICENSE.
+Apache-2.0. See [LICENSE](LICENSE).

@@ -81,6 +81,9 @@ Recompute SHA-256 for each registered report and optional dataset. Classify each
 3. Report complexity and held-out error. This is a candidate expression, not a recovered law.
 4. A generated hypothesis records assumptions, evidence and explicit falsification criteria and is always labeled unvalidated.
 
+## LIFEOS-R019: reproducibility record
+For each experiment, record the LIFEOS version and commit or archived DOI version, Python and NumPy versions, dataset origin/license/preprocessing and checksums, model configuration, solver settings, random seeds, data partitions, predeclared metrics, and validation protocol. Preserve machine-readable output and document failed or inconclusive runs. Keep final confirmatory data separate from model selection and calibration data.
+
 ## Threats to validity
 - Polynomial feature libraries may contain known ground-truth terms.
 - Synthetic systems do not validate field observations.

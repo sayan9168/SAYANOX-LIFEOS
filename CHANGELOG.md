@@ -1,10 +1,20 @@
 # Changelog
 
-## 1.1.0 — research engine foundations
+All notable project changes are documented here. This project uses versioning to identify software releases.
+
+## 1.1.0 — Research engine upgrade
 - Added tentative hypothesis proposals with assumptions, evidence fingerprints and falsification criteria.
 - Added bounded symbolic expression search with a seeded held-out evaluation and complexity penalty.
-- Added bootstrap mean intervals, descriptive experiment comparison, stable dataset fingerprints, and deterministic reproducibility ZIP bundles with a validator.
-- Added API documentation and documented limitations. This release does not claim causality, PDE discovery, or validated physical laws.
+- Added bootstrap intervals, paired permutation testing, descriptive report comparison, dataset fingerprints, and deterministic reproducibility bundles.
+- Added model competition, configurable feature functions, conditioning diagnostics, and research CLI workflows.
+- Added architecture, API, and research protocol documentation. Outputs remain exploratory and do not assert causal or scientific findings.
 
-## 1.0.0
-- Added forward validation, split-conformal uncertainty, provenance audit, structural dataset assessment and escaped HTML reports.
+## 1.0.0 — Research Preview
+- Deterministic synthetic dynamical-system simulation with RK4.
+- Sparse polynomial equation discovery and model comparison.
+- Benchmarks for Lotka–Volterra, logistic growth, and Lorenz systems.
+- Repeated-seed robustness, sensitivity analysis, blocked and forward-chaining validation, and residual diagnostics.
+- Dataset assessment, HTML report export, provenance registry, split-conformal intervals, registry integrity audit, CLI, tests, and CI.
+- Synthetic recovery is not evidence of real-world validity or scientific novelty; hashes establish byte equality, not authenticity.
+
+Archived software record: [DOI 10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041). Version-specific citation metadata is in `CITATION.cff` and `docs/CITATION.md`.
