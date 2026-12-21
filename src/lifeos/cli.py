@@ -5,6 +5,7 @@ import csv
 import json
 from pathlib import Path
 import numpy as np
+from lifeos.benchmark import run_benchmark
 from lifeos.data import load_numeric_csv
 from lifeos.discovery import sparse_fit
 from lifeos.simulation import lotka_volterra
@@ -23,6 +24,16 @@ def main():
     fit.add_argument("--degree", type=int, default=2)
     fit.add_argument("--threshold", type=float, default=0.05)
     fit.add_argument("--output", type=Path, required=True)
+    bench = sub.add_parser("benchmark", help="evaluate on held-out simulated trajectories")
+    bench.add_argument("--trajectories", type=int, default=8)
+    bench.add_argument("--steps", type=int, default=400)
+    bench.add_argument("--dt", type=float, default=0.02)
+    bench.add_argument("--noise-std", type=float, default=0.02)
+    bench.add_argument("--train-fraction", type=float, default=0.75)
+    bench.add_argument("--seed", type=int, default=7)
+    bench.add_argument("--degree", type=int, default=2)
+    bench.add_argument("--threshold", type=float, default=0.05)
+    bench.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.command == "simulate":
@@ -32,6 +43,13 @@ def main():
             writer.writerow(result.keys())
             writer.writerows(zip(*result.values()))
         print(f"Wrote {args.steps} synthetic samples to {args.output}")
+        return
+    if args.command == "benchmark":
+        report = run_benchmark(trajectories=args.trajectories, steps=args.steps, dt=args.dt,
+                               noise_std=args.noise_std, train_fraction=args.train_fraction,
+                               seed=args.seed, degree=args.degree, threshold=args.threshold)
+        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote held-out trajectory benchmark to {args.output}")
         return
     columns = load_numeric_csv(args.input)
     if not {"time", "prey", "predator"}.issubset(columns):
@@ -45,7 +63,7 @@ def main():
     report.update({"target": args.target, "input": str(args.input),
                    "derivative_method": "numpy.gradient",
                    "limitation": "Regression is exploratory and not causal identification."})
-    args.output.write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote exploratory report to {args.output}")
 
 

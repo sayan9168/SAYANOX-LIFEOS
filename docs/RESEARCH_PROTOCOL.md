@@ -1,31 +1,39 @@
-# LIFEOS-R001: equation discovery on a known dynamical system
+# LIFEOS-R002: trajectory-holdout equation-discovery benchmark
 
-## Question
+## Research question
 
-Under which sampling intervals, noise levels, and initial conditions can sparse polynomial regression approximate the vector field of a known predator–prey model?
+How does sparse polynomial regression behave when trained on noisy observations from some initial conditions and evaluated on separate trajectories from unseen initial conditions?
 
-## Ground-truth equations
+## Ground-truth system
 
-- dx/dt = alpha*x - beta*x*y
-- dy/dt = delta*x*y - gamma*y
+- dx/dt = 1.1x - 0.4xy
+- dy/dt = 0.1xy - 0.4y
 
-Here x is prey abundance and y is predator abundance.
+The simulator uses fourth-order Runge–Kutta integration. The benchmark computes the analytic vector field for scoring.
 
-## Experimental design
+## Procedure
 
-1. Generate multiple trajectories from distinct initial conditions.
-2. Preserve trajectory identifiers and split train/test by trajectory.
-3. Vary sampling interval and documented measurement-noise levels.
-4. Estimate derivatives and record estimator settings.
-5. Fit models on training trajectories only.
-6. Evaluate vector-field error and term recovery on held-out trajectories.
-7. Repeat across thresholds and report variability.
-8. Compare with ordinary polynomial least squares.
+1. Generate trajectories from distinct initial populations.
+2. Add seeded, independent Gaussian measurement noise to observed state values.
+3. Estimate training derivatives with numpy.gradient on noisy observations.
+4. Randomly split whole trajectory IDs into training and test groups.
+5. Fit one sparse polynomial model per state derivative using training trajectories only.
+6. Evaluate predictions on clean held-out states against the analytic vector field.
+7. Report RMSE, relative RMSE, training in-sample R², selected term count, and split provenance.
+8. Repeat across seeds, noise levels, sampling intervals, and thresholds for a proper study.
+
+## Leakage control
+
+All samples from a trajectory belong to exactly one split. Do not randomly split adjacent time points from the same trajectory: temporal dependence can make evaluation optimistic.
 
 ## Threats to validity
 
-Finite differences amplify measurement noise. Correlated features, weak excitation, insufficient observations, and feature-library misspecification can make coefficients non-identifiable. High in-sample R² is not evidence of correct equation recovery, causality, or generalization.
+- The feature family contains the known ground-truth polynomial terms.
+- Only a synthetic two-species system is currently benchmarked.
+- Finite differences amplify observation noise.
+- Initial-condition coverage affects identifiability and extrapolation.
+- A small error is not evidence of causal discovery, real-world validity, or scientific novelty.
 
-## Reporting
+## Reproducibility record
 
-Record code version, data provenance, parameters, initial conditions, time step, noise model, split strategy, threshold, feature library, metrics, and limitations. Do not call a result a scientific discovery without literature review and independent replication.
+Store code revision, seed, simulator parameters, initial conditions, time step, noise level, split IDs, polynomial degree, threshold, and metrics. Report distributions across repeated seeds rather than a single best result.
