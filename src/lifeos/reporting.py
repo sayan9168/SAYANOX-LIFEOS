@@ -70,7 +70,7 @@ def export_html_report(report_path: str | Path, output_path: str | Path) -> Path
     source = Path(report_path)
     payload = json.loads(source.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
-        raise ValueError("report must contain a JSON object")
+        raise TypeError("report must contain a JSON object")
     rendered = html.escape(json.dumps(payload, indent=2, ensure_ascii=False))
     title = html.escape(str(payload.get("report", payload.get("system", "LIFEOS Research Report"))))
     document = f"""<!doctype html>

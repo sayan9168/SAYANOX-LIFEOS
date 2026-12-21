@@ -35,5 +35,5 @@ def test_html_report_escapes_untrusted_report_text(tmp_path):
 def test_html_report_requires_json_object(tmp_path):
     source = tmp_path / "report.json"
     source.write_text("[]", encoding="utf-8")
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         export_html_report(source, tmp_path / "out.html")

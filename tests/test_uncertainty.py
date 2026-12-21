@@ -1,4 +1,3 @@
-import numpy as np
 import pytest
 from lifeos.uncertainty import split_conformal_interval
 
