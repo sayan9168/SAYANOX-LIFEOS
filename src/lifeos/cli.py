@@ -133,7 +133,7 @@ def main():
     if args.command == "audit-registry":
         result = audit_registry(args.registry)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote registry audit to {args.output}")
         return
     if args.command == "interval":
@@ -144,7 +144,7 @@ def main():
         predictions = [float(value.strip()) for value in args.predictions.split(",") if value.strip()]
         result = split_conformal_interval(predictions, residuals, alpha=args.alpha)
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(result, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote conformal interval report to {args.output}")
         return
     if args.command == "report":
