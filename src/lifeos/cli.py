@@ -12,6 +12,9 @@ from lifeos.benchmark import run_benchmark
 from lifeos.data import load_numeric_csv
 from lifeos.discovery import sparse_fit
 from lifeos.experiments import list_experiments, register_experiment
+from lifeos.forecast import forward_chaining_validation
+from lifeos.audit import audit_registry
+from lifeos.uncertainty import split_conformal_interval
 from lifeos.reporting import assess_dataset, export_html_report
 from lifeos.robustness import run_repeated_benchmarks, run_sensitivity_sweep
 from lifeos.simulation import lotka_volterra
@@ -84,6 +87,21 @@ def main():
     validate.add_argument("--bootstrap", type=int, default=1000)
     validate.add_argument("--seed", type=int, default=7)
     validate.add_argument("--output", type=Path, required=True)
+    forward = sub.add_parser("forecast-validate", help="run expanding-window forward validation")
+    forward.add_argument("--input", type=Path, required=True)
+    forward.add_argument("--target", choices=["prey", "predator"], required=True)
+    forward.add_argument("--degree", type=int, default=2)
+    forward.add_argument("--threshold", type=float, default=0.05)
+    forward.add_argument("--folds", type=int, default=5)
+    forward.add_argument("--output", type=Path, required=True)
+    interval = sub.add_parser("interval", help="build split-conformal intervals from calibration residuals")
+    interval.add_argument("--calibration-report", type=Path, required=True)
+    interval.add_argument("--predictions", required=True, help="comma-separated point predictions")
+    interval.add_argument("--alpha", type=float, default=0.1)
+    interval.add_argument("--output", type=Path, required=True)
+    audit = sub.add_parser("audit-registry", help="verify registered report and dataset hashes")
+    audit.add_argument("--registry", type=Path, default=Path("experiments/registry.json"))
+    audit.add_argument("--output", type=Path, required=True)
     register = sub.add_parser("register", help="register a JSON report with provenance hashes")
     register.add_argument("--report", type=Path, required=True)
     register.add_argument("--name", required=True)
@@ -112,6 +130,23 @@ def main():
                                      dataset_path=args.dataset, metadata=metadata)
         print(json.dumps(result, indent=2))
         return
+    if args.command == "audit-registry":
+        result = audit_registry(args.registry)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, indent=2) + "\\n", encoding="utf-8")
+        print(f"Wrote registry audit to {args.output}")
+        return
+    if args.command == "interval":
+        calibration = json.loads(args.calibration_report.read_text(encoding="utf-8"))
+        residuals = calibration.get("out_of_fold_residuals", calibration.get("residuals"))
+        if residuals is None:
+            raise SystemExit("calibration report must contain out_of_fold_residuals or residuals")
+        predictions = [float(value.strip()) for value in args.predictions.split(",") if value.strip()]
+        result = split_conformal_interval(predictions, residuals, alpha=args.alpha)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, indent=2) + "\\n", encoding="utf-8")
+        print(f"Wrote conformal interval report to {args.output}")
+        return
     if args.command == "report":
         export_html_report(args.input, args.output)
         print(f"Wrote HTML research report to {args.output}")
@@ -132,7 +167,12 @@ def main():
             writer.writerows(zip(*result.values()))
         print(f"Wrote {args.steps} synthetic samples to {args.output}")
         return
-    if args.command == "benchmark":
+    if args.command == "forecast-validate":
+        state, target = _load_discovery_data(args.input, args.target)
+        report = forward_chaining_validation(state, target, n_splits=args.folds,
+            degree=args.degree, threshold=args.threshold)
+        report.update({"target": args.target, "input": str(args.input)})
+    elif args.command == "benchmark":
         report = run_benchmark(system=args.system, trajectories=args.trajectories, steps=args.steps,
             dt=args.dt, noise_std=args.noise_std, train_fraction=args.train_fraction, seed=args.seed,
             degree=args.degree, threshold=args.threshold, derivative_method=args.derivative_method,

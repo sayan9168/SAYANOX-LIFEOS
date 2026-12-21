@@ -51,3 +51,21 @@ Save reports as JSON objects, optionally fingerprint datasets with SHA-256, deri
 - Temporal dependence can make blocked-fold metrics optimistic.
 - AIC/BIC do not replace held-out evaluation.
 - Provenance fingerprints do not prove scientific validity.
+
+## LIFEOS-R013: expanding-window forward validation
+1. Preserve observation order and reserve an initial training prefix.
+2. Partition later observations into contiguous test blocks.
+3. For each block, fit only on rows strictly earlier than its first test row.
+4. Report fold RMSE, training-mean baseline RMSE, test R² and active terms.
+5. Keep an untouched final period for confirmatory evaluation.
+6. This protocol does not eliminate temporal dependence or tuning leakage.
+
+## LIFEOS-R014: split-conformal residual intervals
+1. Obtain calibration residuals from data not used to fit the final predictor.
+2. Use absolute residuals and the finite-sample order statistic at rank ceil((n+1)(1-alpha)).
+3. Construct symmetric intervals around supplied point predictions.
+4. Nominal coverage assumes exchangeability; serial dependence and distribution shift can invalidate it.
+5. Never describe these intervals as guaranteed time-series coverage.
+
+## LIFEOS-R015: registry integrity audit
+Recompute SHA-256 for each registered report and optional dataset. Classify each artifact as match, mismatch, not recorded or unverifiable. Hash agreement establishes byte equality only, not source authenticity or scientific validity.

@@ -28,6 +28,22 @@ Blocked K-fold is not forward-time forecasting. For forecasting claims, use a pr
 
 The structural audit reports numeric column ranges, means, spread, unique counts, constant columns, duplicate complete rows and basic time ordering when a `time` column exists. The strict CSV loader rejects missing, non-numeric and non-finite values. This is not a domain-specific quality certification.
 
+## Forward validation and uncertainty intervals (v1.0)
+
+    lifeos forecast-validate --input data.csv --target prey --folds 5 --output artifacts/forward.json
+
+Each test block is evaluated using an expanding training window containing only earlier rows. The exported out-of-fold residuals can be used for a split-conformal interval:
+
+    lifeos interval --calibration-report artifacts/forward.json --predictions "1.2,1.5,1.7" --alpha 0.1 --output artifacts/intervals.json
+
+The interval is a symmetric absolute-residual split-conformal construction. Its nominal coverage relies on exchangeability between calibration residuals and future errors; temporal dependence and distribution shift can invalidate that assumption. Use a chronologically separate calibration period and do not treat these intervals as guaranteed time-series coverage.
+
+## Registry integrity audit
+
+    lifeos audit-registry --registry experiments/registry.json --output artifacts/integrity.json
+
+Available artifacts are checked against stored SHA-256 fingerprints. Missing files are marked unverifiable, and modified files are mismatches. A matching hash is not proof of authenticity.
+
 ## HTML research report export
 
     lifeos report --input artifacts/validation.json --output artifacts/validation.html
