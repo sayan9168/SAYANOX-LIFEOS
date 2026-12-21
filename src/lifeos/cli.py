@@ -24,6 +24,7 @@ from lifeos.competition import compete_models
 from lifeos.parameters import estimate_lotka_volterra_parameters
 from lifeos.stability import analyze_lotka_volterra_stability
 from lifeos.bifurcation import logistic_map_bifurcation, estimate_logistic_map_lyapunov
+from lifeos.orchestration import run_experiment_plan
 from lifeos.research import (compare_experiments, export_bundle, propose_hypothesis,
                              symbolic_regression)
 
@@ -171,8 +172,22 @@ def main():
     lyapunov.add_argument("--iterations", type=int, default=5000)
     lyapunov.add_argument("--transient", type=int, default=1000)
     lyapunov.add_argument("--output", type=Path, required=True)
+    plan = sub.add_parser("run-plan", help="run a local sequential experiment plan from JSON")
+    plan.add_argument("--input", type=Path, required=True, help="JSON array of experiments")
+    plan.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    if args.command == "run-plan":
+        plan_data = json.loads(args.input.read_text(encoding="utf-8"))
+        def benchmark_runner(config):
+            return run_benchmark(**config)
+        report = run_experiment_plan(plan_data, {"benchmark": benchmark_runner})
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        print(f"Wrote experiment plan report to {args.output}")
+        if report["status"] == "failed":
+            raise SystemExit("one or more experiments failed; see report")
+        return
     if args.command == "bifurcation":
         try:
             rates = [float(value.strip()) for value in args.r_values.split(",") if value.strip()]
