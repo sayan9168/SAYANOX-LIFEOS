@@ -20,4 +20,4 @@ All core features use NumPy and run locally; arrays should be finite float data.
 - `paired_permutation_test(first, second, n_permutations=10000, seed=0) -> dict`: two-sided paired sign-flip Monte Carlo test, only valid for independent paired units with exchangeable signs under the null. Reports effect size and sample count; insufficient samples are errors.
 - `export_bundle(report, configuration, output)` and `validate_bundle(path)`: deterministic ZIP and hash validation. Hash agreement detects byte consistency only, not authenticity.
 
-No API implements causal discovery, general PDE discovery, physics-law discovery, or universal symbolic regression.
+- `lifeos.parameters.estimate_lotka_volterra_parameters(state, time) -> dict`: estimates four Lotka–Volterra rates using finite-difference derivatives and linear least squares; reports rank, conditioning and residual metrics. Estimates are sensitive to noise and model misspecification.\n\nNo API implements causal discovery, general PDE discovery, physics-law discovery, or universal symbolic regression.

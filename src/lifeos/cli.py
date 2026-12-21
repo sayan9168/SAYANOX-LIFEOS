@@ -21,6 +21,7 @@ from lifeos.simulation import lotka_volterra
 from lifeos.systems import SYSTEMS
 from lifeos.validation import compare_sparse_models
 from lifeos.competition import compete_models
+from lifeos.parameters import estimate_lotka_volterra_parameters
 from lifeos.research import (compare_experiments, export_bundle, propose_hypothesis,
                              symbolic_regression)
 
@@ -149,8 +150,21 @@ def main():
     verify = sub.add_parser("validate-bundle", help="validate bundle members and hashes")
     verify.add_argument("--input", type=Path, required=True)
     verify.add_argument("--output", type=Path, required=True)
+    estimate = sub.add_parser("estimate-parameters", help="estimate Lotka-Volterra rates from observed prey/predator data")
+    estimate.add_argument("--input", type=Path, required=True)
+    estimate.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    if args.command == "estimate-parameters":
+        columns = load_numeric_csv(args.input)
+        if not {"time", "prey", "predator"}.issubset(columns):
+            raise SystemExit("input must contain time, prey, and predator columns")
+        state = np.column_stack((columns["prey"], columns["predator"]))
+        report = estimate_lotka_volterra_parameters(state, columns["time"])
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        print(f"Wrote parameter estimation report to {args.output}")
+        return
     if args.command in {"compare-reports", "bundle", "validate-bundle"}:
         if args.command == "compare-reports":
             result = compare_experiments(json.loads(args.first.read_text()), json.loads(args.second.read_text()))
