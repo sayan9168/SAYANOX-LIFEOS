@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sayanox-lifeos"
-version = "0.7.0"
+version = "0.8.0"
 description = "Reproducible research tools for complex adaptive systems"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
 authors = [{ name = "SAYANOX" }]
 dependencies = ["numpy>=1.26"]
 
@@ -27,5 +27,7 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 100
-ignore = ["I001"]
 target-version = "py311"
+
+[tool.ruff.lint]
+ignore = ["I001"]

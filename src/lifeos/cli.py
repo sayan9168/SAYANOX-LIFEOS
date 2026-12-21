@@ -1,13 +1,17 @@
 """LIFEOS command-line interface."""
 from __future__ import annotations
+
 import argparse
 import csv
 import json
 from pathlib import Path
+
 import numpy as np
+
 from lifeos.benchmark import run_benchmark
 from lifeos.data import load_numeric_csv
 from lifeos.discovery import sparse_fit
+from lifeos.experiments import list_experiments, register_experiment
 from lifeos.robustness import run_repeated_benchmarks, run_sensitivity_sweep
 from lifeos.simulation import lotka_volterra
 from lifeos.systems import SYSTEMS
@@ -21,97 +25,137 @@ def _common_benchmark_options(command):
     command.add_argument("--dt", type=float, default=0.02)
     command.add_argument("--train-fraction", type=float, default=0.75)
     command.add_argument("--degree", type=int, default=2)
-    command.add_argument("--derivative-method", choices=["local_polynomial","gradient"], default="local_polynomial")
+    command.add_argument("--derivative-method", choices=["local_polynomial", "gradient"], default="local_polynomial")
     command.add_argument("--derivative-window", type=int, default=9)
     command.add_argument("--output", type=Path, required=True)
 
 
 def _load_discovery_data(path, target_name):
-    columns=load_numeric_csv(path)
-    if not {"time","prey","predator"}.issubset(columns):
+    columns = load_numeric_csv(path)
+    if not {"time", "prey", "predator"}.issubset(columns):
         raise SystemExit("input must contain time, prey, and predator columns")
-    gaps=np.diff(columns["time"])
-    if gaps.size == 0 or np.any(gaps <= 0) or not np.allclose(gaps,gaps[0]):
+    gaps = np.diff(columns["time"])
+    if gaps.size == 0 or np.any(gaps <= 0) or not np.allclose(gaps, gaps[0]):
         raise SystemExit("discovery requires uniformly sampled, increasing time values")
-    return np.column_stack((columns["prey"],columns["predator"])), np.gradient(columns[target_name],columns["time"])
+    return np.column_stack((columns["prey"], columns["predator"])), np.gradient(columns[target_name], columns["time"])
 
 
 def main():
-    parser=argparse.ArgumentParser(prog="lifeos",description="SAYANOX LIFEOS research toolkit")
-    sub=parser.add_subparsers(dest="command",required=True)
-    sim=sub.add_parser("simulate",help="generate synthetic Lotka–Volterra data")
-    sim.add_argument("--steps",type=int,default=500); sim.add_argument("--dt",type=float,default=0.02)
-    sim.add_argument("--output",type=Path,required=True)
-    fit=sub.add_parser("discover",help="fit an exploratory sparse polynomial model")
-    fit.add_argument("--input",type=Path,required=True); fit.add_argument("--target",choices=["prey","predator"],required=True)
-    fit.add_argument("--degree",type=int,default=2); fit.add_argument("--threshold",type=float,default=0.05)
-    fit.add_argument("--output",type=Path,required=True)
-    select=sub.add_parser("model-select",help="compare sparse models using AIC/BIC")
-    select.add_argument("--input",type=Path,required=True); select.add_argument("--target",choices=["prey","predator"],required=True)
-    select.add_argument("--degree",type=int,default=2); select.add_argument("--thresholds",default="0.001,0.01,0.05,0.1")
-    select.add_argument("--output",type=Path,required=True)
-    bench=sub.add_parser("benchmark",help="evaluate on held-out simulated trajectories")
-    _common_benchmark_options(bench); bench.add_argument("--noise-std",type=float,default=0.02)
-    bench.add_argument("--seed",type=int,default=7); bench.add_argument("--threshold",type=float,default=0.05)
-    robust=sub.add_parser("robustness",help="repeat a benchmark across random seeds")
-    _common_benchmark_options(robust); robust.add_argument("--noise-std",type=float,default=0.02)
-    robust.add_argument("--threshold",type=float,default=0.05); robust.add_argument("--seeds",default="7,17,27,37,47")
-    sensitivity=sub.add_parser("sensitivity",help="sweep noise and sparse-fit thresholds")
-    _common_benchmark_options(sensitivity); sensitivity.add_argument("--seed",type=int,default=7)
-    sensitivity.add_argument("--noise-levels",default="0,0.01,0.02,0.05")
-    sensitivity.add_argument("--thresholds",default="0.01,0.05,0.1")
-    validate=sub.add_parser("validate",help="run blocked cross-validation and residual diagnostics")
-    validate.add_argument("--input",type=Path,required=True)
-    validate.add_argument("--target",choices=["prey","predator"],required=True)
-    validate.add_argument("--degree",type=int,default=2)
-    validate.add_argument("--threshold",type=float,default=0.05)
-    validate.add_argument("--folds",type=int,default=5)
-    validate.add_argument("--bootstrap",type=int,default=1000)
-    validate.add_argument("--seed",type=int,default=7)
-    validate.add_argument("--output",type=Path,required=True)
-    args=parser.parse_args(); args.output.parent.mkdir(parents=True,exist_ok=True)
-    if args.command=="simulate":
-        result=lotka_volterra(args.steps,args.dt)
-        with args.output.open("w",encoding="utf-8",newline="") as stream:
-            writer=csv.writer(stream); writer.writerow(result.keys()); writer.writerows(zip(*result.values()))
-        print(f"Wrote {args.steps} synthetic samples to {args.output}"); return
-    if args.command=="benchmark":
-        report=run_benchmark(system=args.system,trajectories=args.trajectories,steps=args.steps,dt=args.dt,
-            noise_std=args.noise_std,train_fraction=args.train_fraction,seed=args.seed,degree=args.degree,
-            threshold=args.threshold,derivative_method=args.derivative_method,derivative_window=args.derivative_window)
-    elif args.command=="robustness":
-        seeds=tuple(int(v.strip()) for v in args.seeds.split(",") if v.strip())
-        report=run_repeated_benchmarks(seeds=seeds,system=args.system,trajectories=args.trajectories,
-            steps=args.steps,dt=args.dt,noise_std=args.noise_std,train_fraction=args.train_fraction,
-            degree=args.degree,threshold=args.threshold,derivative_method=args.derivative_method,
+    parser = argparse.ArgumentParser(prog="lifeos", description="SAYANOX LIFEOS research toolkit")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sim = sub.add_parser("simulate", help="generate synthetic Lotka–Volterra data")
+    sim.add_argument("--steps", type=int, default=500)
+    sim.add_argument("--dt", type=float, default=0.02)
+    sim.add_argument("--output", type=Path, required=True)
+    fit = sub.add_parser("discover", help="fit an exploratory sparse polynomial model")
+    fit.add_argument("--input", type=Path, required=True)
+    fit.add_argument("--target", choices=["prey", "predator"], required=True)
+    fit.add_argument("--degree", type=int, default=2)
+    fit.add_argument("--threshold", type=float, default=0.05)
+    fit.add_argument("--output", type=Path, required=True)
+    select = sub.add_parser("model-select", help="compare sparse models using AIC/BIC")
+    select.add_argument("--input", type=Path, required=True)
+    select.add_argument("--target", choices=["prey", "predator"], required=True)
+    select.add_argument("--degree", type=int, default=2)
+    select.add_argument("--thresholds", default="0.001,0.01,0.05,0.1")
+    select.add_argument("--output", type=Path, required=True)
+    bench = sub.add_parser("benchmark", help="evaluate on held-out simulated trajectories")
+    _common_benchmark_options(bench)
+    bench.add_argument("--noise-std", type=float, default=0.02)
+    bench.add_argument("--seed", type=int, default=7)
+    bench.add_argument("--threshold", type=float, default=0.05)
+    robust = sub.add_parser("robustness", help="repeat a benchmark across random seeds")
+    _common_benchmark_options(robust)
+    robust.add_argument("--noise-std", type=float, default=0.02)
+    robust.add_argument("--threshold", type=float, default=0.05)
+    robust.add_argument("--seeds", default="7,17,27,37,47")
+    sensitivity = sub.add_parser("sensitivity", help="sweep noise and sparse-fit thresholds")
+    _common_benchmark_options(sensitivity)
+    sensitivity.add_argument("--seed", type=int, default=7)
+    sensitivity.add_argument("--noise-levels", default="0,0.01,0.02,0.05")
+    sensitivity.add_argument("--thresholds", default="0.01,0.05,0.1")
+    validate = sub.add_parser("validate", help="run blocked cross-validation and residual diagnostics")
+    validate.add_argument("--input", type=Path, required=True)
+    validate.add_argument("--target", choices=["prey", "predator"], required=True)
+    validate.add_argument("--degree", type=int, default=2)
+    validate.add_argument("--threshold", type=float, default=0.05)
+    validate.add_argument("--folds", type=int, default=5)
+    validate.add_argument("--bootstrap", type=int, default=1000)
+    validate.add_argument("--seed", type=int, default=7)
+    validate.add_argument("--output", type=Path, required=True)
+    register = sub.add_parser("register", help="register a JSON report with provenance hashes")
+    register.add_argument("--report", type=Path, required=True)
+    register.add_argument("--name", required=True)
+    register.add_argument("--dataset", type=Path)
+    register.add_argument("--registry", type=Path, default=Path("experiments/registry.json"))
+    register.add_argument("--metadata", default="{}")
+    listing = sub.add_parser("experiments", help="list locally registered experiments")
+    listing.add_argument("--registry", type=Path, default=Path("experiments/registry.json"))
+    args = parser.parse_args()
+
+    if args.command == "experiments":
+        print(json.dumps(list_experiments(args.registry), indent=2))
+        return
+    if args.command == "register":
+        try:
+            metadata = json.loads(args.metadata)
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"invalid --metadata JSON: {exc}") from exc
+        result = register_experiment(args.report, args.registry, name=args.name,
+                                     dataset_path=args.dataset, metadata=metadata)
+        print(json.dumps(result, indent=2))
+        return
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.command == "simulate":
+        result = lotka_volterra(args.steps, args.dt)
+        with args.output.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(result.keys())
+            writer.writerows(zip(*result.values()))
+        print(f"Wrote {args.steps} synthetic samples to {args.output}")
+        return
+    if args.command == "benchmark":
+        report = run_benchmark(system=args.system, trajectories=args.trajectories, steps=args.steps,
+            dt=args.dt, noise_std=args.noise_std, train_fraction=args.train_fraction, seed=args.seed,
+            degree=args.degree, threshold=args.threshold, derivative_method=args.derivative_method,
             derivative_window=args.derivative_window)
-    elif args.command=="sensitivity":
-        report=run_sensitivity_sweep(noise_levels=tuple(float(v.strip()) for v in args.noise_levels.split(",")),
-            thresholds=tuple(float(v.strip()) for v in args.thresholds.split(",")),seed=args.seed,
-            system=args.system,trajectories=args.trajectories,steps=args.steps,dt=args.dt,
-            train_fraction=args.train_fraction,degree=args.degree,derivative_method=args.derivative_method,
+    elif args.command == "robustness":
+        seeds = tuple(int(v.strip()) for v in args.seeds.split(",") if v.strip())
+        report = run_repeated_benchmarks(seeds=seeds, system=args.system, trajectories=args.trajectories,
+            steps=args.steps, dt=args.dt, noise_std=args.noise_std, train_fraction=args.train_fraction,
+            degree=args.degree, threshold=args.threshold, derivative_method=args.derivative_method,
             derivative_window=args.derivative_window)
-    elif args.command=="validate":
-        state,target=_load_discovery_data(args.input,args.target)
+    elif args.command == "sensitivity":
+        report = run_sensitivity_sweep(noise_levels=tuple(float(v.strip()) for v in args.noise_levels.split(",")),
+            thresholds=tuple(float(v.strip()) for v in args.thresholds.split(",")), seed=args.seed,
+            system=args.system, trajectories=args.trajectories, steps=args.steps, dt=args.dt,
+            train_fraction=args.train_fraction, degree=args.degree, derivative_method=args.derivative_method,
+            derivative_window=args.derivative_window)
+    elif args.command == "validate":
+        state, target = _load_discovery_data(args.input, args.target)
         from lifeos.diagnostics import blocked_cross_validation, residual_diagnostics
-        report=blocked_cross_validation(state,target,n_splits=args.folds,degree=args.degree,threshold=args.threshold)
-        residuals=np.asarray(report.pop("out_of_fold_residuals"),dtype=float)
-        report["residual_diagnostics"]=residual_diagnostics(residuals,n_bootstrap=args.bootstrap,seed=args.seed)
-        report.update({"target":args.target,"input":str(args.input),"seed":args.seed,
-            "bootstrap_resamples":args.bootstrap})
-    elif args.command=="model-select":
-        state,derivative=_load_discovery_data(args.input,args.target)
-        report=compare_sparse_models(state,derivative,
-            thresholds=tuple(float(v.strip()) for v in args.thresholds.split(",")),degree=args.degree)
-        report.update({"target":args.target,"input":str(args.input)})
+        report = blocked_cross_validation(state, target, n_splits=args.folds,
+                                          degree=args.degree, threshold=args.threshold)
+        residuals = np.asarray(report.pop("out_of_fold_residuals"), dtype=float)
+        report["residual_diagnostics"] = residual_diagnostics(
+            residuals, n_bootstrap=args.bootstrap, seed=args.seed)
+        report.update({"target": args.target, "input": str(args.input), "seed": args.seed,
+                       "bootstrap_resamples": args.bootstrap})
+    elif args.command == "model-select":
+        state, derivative = _load_discovery_data(args.input, args.target)
+        report = compare_sparse_models(state, derivative,
+            thresholds=tuple(float(v.strip()) for v in args.thresholds.split(",")), degree=args.degree)
+        report.update({"target": args.target, "input": str(args.input)})
     else:
-        state,derivative=_load_discovery_data(args.input,args.target)
-        report=sparse_fit(state,derivative,args.degree,args.threshold)
-        report.update({"target":args.target,"input":str(args.input),"derivative_method":"numpy.gradient",
-            "limitation":"Regression is exploratory and not causal identification."})
-    args.output.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+        state, derivative = _load_discovery_data(args.input, args.target)
+        report = sparse_fit(state, derivative, args.degree, args.threshold)
+        report.update({"target": args.target, "input": str(args.input),
+                       "derivative_method": "numpy.gradient",
+                       "limitation": "Regression is exploratory and not causal identification."})
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {args.command} report to {args.output}")
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     main()
