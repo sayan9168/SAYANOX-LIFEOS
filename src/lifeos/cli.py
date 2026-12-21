@@ -33,6 +33,9 @@ def main():
     bench.add_argument("--seed", type=int, default=7)
     bench.add_argument("--degree", type=int, default=2)
     bench.add_argument("--threshold", type=float, default=0.05)
+    bench.add_argument("--derivative-method", choices=["local_polynomial", "gradient"],
+                       default="local_polynomial")
+    bench.add_argument("--derivative-window", type=int, default=9)
     bench.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -45,9 +48,12 @@ def main():
         print(f"Wrote {args.steps} synthetic samples to {args.output}")
         return
     if args.command == "benchmark":
-        report = run_benchmark(trajectories=args.trajectories, steps=args.steps, dt=args.dt,
-                               noise_std=args.noise_std, train_fraction=args.train_fraction,
-                               seed=args.seed, degree=args.degree, threshold=args.threshold)
+        report = run_benchmark(
+            trajectories=args.trajectories, steps=args.steps, dt=args.dt,
+            noise_std=args.noise_std, train_fraction=args.train_fraction, seed=args.seed,
+            degree=args.degree, threshold=args.threshold,
+            derivative_method=args.derivative_method, derivative_window=args.derivative_window
+        )
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote held-out trajectory benchmark to {args.output}")
         return

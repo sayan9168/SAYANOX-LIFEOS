@@ -2,7 +2,7 @@
 
 **Living Intelligence & Adaptive Systems Research Engine**
 
-LIFEOS is an open-source, local-first research toolkit for reproducible experiments on complex adaptive systems. Version 0.2 adds a trajectory-level benchmark for evaluating sparse equation-discovery baselines under measurement noise.
+LIFEOS is an open-source, local-first research toolkit for reproducible experiments on complex adaptive systems. Version 0.3 adds a NumPy-only local-polynomial derivative estimator for experiments with measurement noise.
 
 > Research preview: results are exploratory model outputs, not established scientific discoveries. Regression does not establish causality. Equation recovery depends on data quality, sampling, noise, assumptions, and identifiability.
 
@@ -19,21 +19,30 @@ Generate synthetic predator–prey data:
 
     lifeos simulate --steps 500 --dt 0.02 --output artifacts/lotka_volterra.csv
 
-Fit an exploratory model for prey change:
+Fit an exploratory model:
 
     lifeos discover --input artifacts/lotka_volterra.csv --target prey --output artifacts/prey_model.json
 
-Run the trajectory-holdout benchmark:
+Run with local-polynomial derivative estimation:
 
-    lifeos benchmark --trajectories 8 --steps 400 --noise-std 0.02 --seed 7 --output artifacts/benchmark.json
+    lifeos benchmark --trajectories 8 --steps 400 --noise-std 0.02 --derivative-method local_polynomial --derivative-window 9 --seed 7 --output artifacts/benchmark.json
 
-The benchmark generates multiple initial conditions, adds seeded Gaussian measurement noise, estimates derivatives using numpy.gradient, fits on complete training trajectories, and evaluates the learned vector field on held-out trajectories. It reports RMSE and relative RMSE for prey and predator derivatives.
+Compare with the finite-difference baseline:
+
+    lifeos benchmark --trajectories 8 --steps 400 --noise-std 0.02 --derivative-method gradient --seed 7 --output artifacts/gradient.json
+
+## Derivative estimators
+
+- local_polynomial (default): moving local least-squares polynomial fit; supports irregular timestamps and uses NumPy only.
+- gradient: NumPy finite-difference baseline.
+
+The local-polynomial window must be odd. Window size trades variance against smoothing bias; it should be selected before examining test results and recorded. Smoothing is not guaranteed to improve every signal.
 
 ## Scientific safeguards
 
 - Synthetic data is identified as synthetic.
 - Train/test splitting is performed by trajectory, not individual time points.
-- Derivative estimates are sensitive to sampling and noise.
+- Derivative estimates depend on sampling, noise, window size, and polynomial degree.
 - Held-out vector-field error is distinct from training fit.
 - Causal claims require defensible identification assumptions.
 - Record provenance, parameters, splits, metrics, and limitations.
@@ -41,19 +50,19 @@ The benchmark generates multiple initial conditions, adds seeded Gaussian measur
 
 ## Current scope
 
-- Numeric CSV validation.
-- Deterministic fourth-order Runge–Kutta Lotka–Volterra simulator.
+- Numeric CSV validation and deterministic RK4 Lotka–Volterra simulator.
 - Sparse polynomial regression baseline.
 - Reproducible noisy, multi-trajectory benchmark.
-- Trajectory-level holdout evaluation and machine-readable JSON reports.
+- Local-polynomial and finite-difference derivative estimators.
+- Trajectory-level holdout evaluation and JSON reports.
 - CLI, unit tests, and GitHub Actions CI.
 
 ## Roadmap
 
-1. Reproducible baselines and trajectory-holdout benchmark (current).
-2. Noise-aware derivative estimators and uncertainty intervals.
+1. Reproducible baselines and trajectory-holdout benchmark.
+2. Noise-aware derivative estimators (current).
 3. Benchmark suite across multiple dynamical systems.
-4. Causal discovery workflows with documented assumptions.
+4. Uncertainty estimation and sensitivity analysis.
 5. Public-data case studies and independent replication.
 
 ## License
