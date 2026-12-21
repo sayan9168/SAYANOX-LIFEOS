@@ -6,7 +6,7 @@ LIFEOS is an open-source, local-first toolkit for reproducible experiments on dy
 
 > Research preview: benchmark outputs are exploratory mathematical results, not established scientific discoveries. Regression does not establish causality or real-world validity.
 
-## Install
+## Quick start
 
 Requires Python 3.11+.
 
@@ -14,38 +14,32 @@ Requires Python 3.11+.
     source .venv/bin/activate
     python -m pip install -e ".[dev]"
     pytest
-    ruff check src tests
 
-## Workflows
+## Benchmark and validation
 
-Generate synthetic data:
+    lifeos benchmark --system lotka_volterra --trajectories 8 --steps 400 --noise-std 0.02 --seed 7 --output artifacts/lotka.json
+    lifeos validate --input data.csv --target prey --degree 2 --threshold 0.05 --folds 5 --bootstrap 1000 --seed 7 --output artifacts/validation.json
 
-    lifeos simulate --steps 500 --dt 0.02 --output data.csv
+Blocked K-fold is not forward-time forecasting. For forecasting claims, use a predeclared forward-time holdout.
 
-Evaluate synthetic benchmark:
+## Dataset quality assessment (v0.9)
 
-    lifeos benchmark --system lotka_volterra --trajectories 8 --steps 400 --noise-std 0.02 --seed 7 --output artifacts/benchmark.json
+    lifeos assess --input data.csv --output artifacts/data-quality.json
 
-Assess dataset:
+The structural audit reports numeric column ranges, means, spread, unique counts, constant columns, duplicate complete rows and basic time ordering when a `time` column exists. The strict CSV loader rejects missing, non-numeric and non-finite values. This is not a domain-specific quality certification.
 
-    lifeos assess --input observations.csv --output artifacts/data-quality.json
+## HTML research report export
 
-Expanding-window forward validation:
+    lifeos report --input artifacts/validation.json --output artifacts/validation.html
 
-    lifeos forecast-validate --input observations.csv --target prey --folds 5 --degree 2 --threshold 0.05 --output artifacts/forward.json
+The exporter creates a self-contained HTML document and escapes report content before embedding it.
 
-Each training window strictly precedes its test block. This does not solve temporal dependence, distribution shift or hyperparameter-selection bias. Keep a final untouched test period for confirmatory claims.
+## Experiment provenance (v0.8)
 
-Export HTML:
+    lifeos register --report artifacts/validation.json --name "prey-validation" --dataset data.csv --registry experiments/registry.json --metadata '{"seed":7}'
+    lifeos experiments --registry experiments/registry.json
 
-    lifeos report --input artifacts/forward.json --output artifacts/forward.html
-
-Register and audit artifacts:
-
-    lifeos register --report artifacts/forward.json --name forward-baseline --dataset observations.csv --registry experiments/registry.json
-    lifeos audit-registry --registry experiments/registry.json --output artifacts/integrity.json
-
-A matching hash confirms byte equality, not authenticity or scientific correctness. Missing artifacts are unverifiable. Serialize concurrent registry writes.
+The local registry stores deterministic experiment IDs and SHA-256 report/dataset fingerprints. It is a single-writer JSON file, not a transactional multi-user database. Hashes do not prove authenticity or scientific correctness.
 
 ## Included systems
 
@@ -60,12 +54,13 @@ All systems are deterministic synthetic benchmarks using fixed-step RK4.
 ## Scientific safeguards
 
 - Whole trajectories are separated in the simulator benchmark.
-- Synthetic benchmark performance does not validate field observations or scientific novelty.
+- Synthetic benchmark performance does not validate field data or scientific novelty.
 - AIC/BIC do not replace independent predictive validation.
 - Blocked K-fold may train on observations later than a held-out block.
-- Forward-chaining uses only earlier observations for each test block.
 - Repeated-seed quantiles are empirical summaries, not calibrated confidence intervals.
 - Dataset structural checks require domain interpretation.
-- Provenance fingerprints do not prove authenticity.
+- Provenance fingerprints do not prove data authenticity.
 
-See docs/API.md and docs/RESEARCH_PROTOCOL.md. Apache-2.0; see LICENSE.
+## License
+
+Apache-2.0. See LICENSE.

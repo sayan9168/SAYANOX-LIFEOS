@@ -19,3 +19,8 @@ def test_forward_chaining_is_deterministic():
 def test_forward_chaining_rejects_invalid_data():
     with pytest.raises(ValueError):
         forward_chaining_validation(np.ones((5, 1)), np.ones(5), n_splits=2)
+
+def test_forward_chaining_rejects_empty_test_blocks():
+    x = np.arange(6, dtype=float).reshape(-1, 1)
+    with pytest.raises(ValueError, match="empty test blocks"):
+        forward_chaining_validation(x, np.arange(6, dtype=float), n_splits=4)

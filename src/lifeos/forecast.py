@@ -17,6 +17,8 @@ def forward_chaining_validation(data, target, *, n_splits=5, degree=2, threshold
     if not np.isfinite(threshold) or threshold < 0:
         raise ValueError("threshold must be finite and non-negative")
     initial_size = max(3, y.size // (n_splits + 1))
+    if n_splits > y.size - initial_size:
+        raise ValueError("n_splits creates empty test blocks; reduce folds or add observations")
     blocks = np.array_split(np.arange(initial_size, y.size), n_splits)
     folds, residuals = [], []
     for index, test_ids in enumerate(blocks):

@@ -1,10 +1,12 @@
 """Content-addressed experiment registry and provenance helpers."""
 from __future__ import annotations
+
 import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
 
 def sha256_file(path: str | Path) -> str:
     """Return the SHA-256 digest of a file without loading it all into memory."""
@@ -14,13 +16,20 @@ def sha256_file(path: str | Path) -> str:
             digest.update(chunk)
     return digest.hexdigest()
 
+
 def canonical_json(value: Any) -> str:
     """Serialize JSON-compatible values deterministically."""
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
-def register_experiment(report_path: str | Path, registry_path: str | Path, *, name: str,
-                        dataset_path: str | Path | None = None,
-                        metadata: dict[str, Any] | None = None) -> dict:
+
+def register_experiment(
+    report_path: str | Path,
+    registry_path: str | Path,
+    *,
+    name: str,
+    dataset_path: str | Path | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> dict:
     """Append a provenance record; duplicate report/config pairs are idempotent."""
     report_file = Path(report_path)
     if not report_file.is_file():
@@ -33,15 +42,21 @@ def register_experiment(report_path: str | Path, registry_path: str | Path, *, n
     if metadata is not None and not isinstance(metadata, dict):
         raise TypeError("metadata must be a JSON object")
     report_hash = sha256_file(report_file)
-    dataset_file = Path(dataset_path) if dataset_path is not None else None
-    dataset_hash = sha256_file(dataset_file) if dataset_file is not None else None
-    payload = {"name": name.strip(), "report_sha256": report_hash,
-        "dataset_sha256": dataset_hash, "metadata": metadata or {}}
+    dataset_hash = sha256_file(dataset_path) if dataset_path is not None else None
+    payload = {
+        "name": name.strip(),
+        "report_sha256": report_hash,
+        "dataset_sha256": dataset_hash,
+        "metadata": metadata or {},
+    }
     experiment_id = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()[:16]
-    record = {"experiment_id": experiment_id, **payload, "report_path": str(report_file),
-        "dataset_path": str(dataset_file) if dataset_file is not None else None,
+    record = {
+        "experiment_id": experiment_id,
+        **payload,
+        "report_path": str(report_file),
         "registered_at_utc": datetime.now(UTC).isoformat(),
-        "report_type": report.get("report", report.get("system", "unspecified"))}
+        "report_type": report.get("report", report.get("system", "unspecified")),
+    }
     registry = Path(registry_path)
     registry.parent.mkdir(parents=True, exist_ok=True)
     entries = []
@@ -56,6 +71,7 @@ def register_experiment(report_path: str | Path, registry_path: str | Path, *, n
     entries.append(record)
     registry.write_text(json.dumps(entries, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"record": record, "created": True, "registry_path": str(registry)}
+
 
 def list_experiments(registry_path: str | Path) -> list[dict]:
     """Read a registry; a missing registry is an empty collection."""
