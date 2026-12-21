@@ -1,23 +1,21 @@
 """LIFEOS command-line interface."""
 from __future__ import annotations
-
 import argparse
 import csv
 import json
 from pathlib import Path
-
 import numpy as np
-
+from lifeos.audit import audit_registry
 from lifeos.benchmark import run_benchmark
 from lifeos.data import load_numeric_csv
 from lifeos.discovery import sparse_fit
 from lifeos.experiments import list_experiments, register_experiment
+from lifeos.forecast import forward_chaining_validation
 from lifeos.reporting import assess_dataset, export_html_report
 from lifeos.robustness import run_repeated_benchmarks, run_sensitivity_sweep
 from lifeos.simulation import lotka_volterra
 from lifeos.systems import SYSTEMS
 from lifeos.validation import compare_sparse_models
-
 
 def _common_benchmark_options(command):
     command.add_argument("--system", choices=SYSTEMS, default="lotka_volterra")
@@ -30,7 +28,6 @@ def _common_benchmark_options(command):
     command.add_argument("--derivative-window", type=int, default=9)
     command.add_argument("--output", type=Path, required=True)
 
-
 def _load_discovery_data(path, target_name):
     columns = load_numeric_csv(path)
     if not {"time", "prey", "predator"}.issubset(columns):
@@ -39,7 +36,6 @@ def _load_discovery_data(path, target_name):
     if gaps.size == 0 or np.any(gaps <= 0) or not np.allclose(gaps, gaps[0]):
         raise SystemExit("discovery requires uniformly sampled, increasing time values")
     return np.column_stack((columns["prey"], columns["predator"])), np.gradient(columns[target_name], columns["time"])
-
 
 def main():
     parser = argparse.ArgumentParser(prog="lifeos", description="SAYANOX LIFEOS research toolkit")
@@ -84,6 +80,13 @@ def main():
     validate.add_argument("--bootstrap", type=int, default=1000)
     validate.add_argument("--seed", type=int, default=7)
     validate.add_argument("--output", type=Path, required=True)
+    forward = sub.add_parser("forecast-validate", help="validate with expanding-window forward chaining")
+    forward.add_argument("--input", type=Path, required=True)
+    forward.add_argument("--target", choices=["prey", "predator"], required=True)
+    forward.add_argument("--degree", type=int, default=2)
+    forward.add_argument("--threshold", type=float, default=0.05)
+    forward.add_argument("--folds", type=int, default=5)
+    forward.add_argument("--output", type=Path, required=True)
     register = sub.add_parser("register", help="register a JSON report with provenance hashes")
     register.add_argument("--report", type=Path, required=True)
     register.add_argument("--name", required=True)
@@ -92,6 +95,9 @@ def main():
     register.add_argument("--metadata", default="{}")
     listing = sub.add_parser("experiments", help="list locally registered experiments")
     listing.add_argument("--registry", type=Path, default=Path("experiments/registry.json"))
+    audit = sub.add_parser("audit-registry", help="verify registered artifact hashes")
+    audit.add_argument("--registry", type=Path, default=Path("experiments/registry.json"))
+    audit.add_argument("--output", type=Path, required=True)
     assess = sub.add_parser("assess", help="audit numeric CSV dataset quality")
     assess.add_argument("--input", type=Path, required=True)
     assess.add_argument("--output", type=Path, required=True)
@@ -99,7 +105,6 @@ def main():
     render.add_argument("--input", type=Path, required=True)
     render.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-
     if args.command == "experiments":
         print(json.dumps(list_experiments(args.registry), indent=2))
         return
@@ -112,6 +117,12 @@ def main():
                                      dataset_path=args.dataset, metadata=metadata)
         print(json.dumps(result, indent=2))
         return
+    if args.command == "audit-registry":
+        result = audit_registry(args.registry)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote registry audit to {args.output}")
+        return
     if args.command == "report":
         export_html_report(args.input, args.output)
         print(f"Wrote HTML research report to {args.output}")
@@ -122,7 +133,6 @@ def main():
         args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote dataset quality report to {args.output}")
         return
-
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.command == "simulate":
         result = lotka_volterra(args.steps, args.dt)
@@ -159,6 +169,11 @@ def main():
             residuals, n_bootstrap=args.bootstrap, seed=args.seed)
         report.update({"target": args.target, "input": str(args.input), "seed": args.seed,
                        "bootstrap_resamples": args.bootstrap})
+    elif args.command == "forecast-validate":
+        state, target = _load_discovery_data(args.input, args.target)
+        report = forward_chaining_validation(state, target, n_splits=args.folds,
+            degree=args.degree, threshold=args.threshold)
+        report.update({"target": args.target, "input": str(args.input)})
     elif args.command == "model-select":
         state, derivative = _load_discovery_data(args.input, args.target)
         report = compare_sparse_models(state, derivative,
@@ -172,7 +187,6 @@ def main():
                        "limitation": "Regression is exploratory and not causal identification."})
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {args.command} report to {args.output}")
-
 
 if __name__ == "__main__":
     main()

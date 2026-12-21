@@ -28,26 +28,35 @@ Only score against independently known ground truth. Predeclare support toleranc
 Use contiguous held-out blocks; report fold metrics and ordered residual diagnostics. This is not forward-chaining forecasting. Bootstrap residual mean intervals are not prediction intervals.
 
 ## LIFEOS-R010: experiment provenance registry
-Save reports as JSON objects, optionally fingerprint datasets with SHA-256, derive deterministic IDs from report/configuration hashes, and preserve source artifacts. Serialize concurrent updates because the registry is a local single-writer JSON file. Hashes do not establish authenticity or scientific validity.
+Save reports as JSON objects, optionally fingerprint datasets with SHA-256, derive deterministic IDs from report/configuration hashes, and preserve source artifacts. Serialize concurrent updates because the registry is a local single-writer JSON file.
 
 ## LIFEOS-R011: dataset quality assessment
-1. Validate that the input is a headered numeric CSV.
-2. Reject malformed, non-numeric and non-finite values.
-3. Report row/column counts, ranges, means, spread and unique counts.
-4. Flag constant columns and duplicate complete rows.
-5. If a time column exists, report strict ordering and uniform spacing.
-6. Interpret warnings using domain knowledge; this is not a universal quality score.
+Validate headered numeric CSV, reject malformed/non-finite cells, report column statistics and duplicate rows, and inspect monotonicity and uniform sampling for time columns. Interpret warnings using domain knowledge.
 
 ## LIFEOS-R012: HTML research report export
-1. Accept a JSON object report.
-2. Escape all report-derived strings before embedding in HTML.
-3. Preserve the original JSON as the machine-readable source of record.
-4. Treat HTML as a presentation artifact, not an independent validation result.
+Accept a JSON object, escape report-derived strings before embedding, and preserve JSON as the machine-readable source of record.
+
+## LIFEOS-R013: forward-chaining validation
+1. Preserve original observation order.
+2. Reserve an initial contiguous training prefix.
+3. Split remaining observations into consecutive test blocks.
+4. For each block, fit only on rows strictly before that block.
+5. Compare against a training-mean baseline.
+6. Report fold-level RMSE, baseline RMSE and test R² where defined.
+7. Keep a final untouched test period for confirmatory claims.
+
+## LIFEOS-R014: registry integrity audit
+1. Recompute SHA-256 for available report and dataset artifacts.
+2. Classify artifacts as match, mismatch, not recorded or unverifiable.
+3. Treat any mismatch as an integrity failure.
+4. Treat missing paths as unverifiable, not successful verification.
+5. Matching hashes are byte-integrity evidence only.
 
 ## Threats to validity
 - Polynomial feature libraries may contain known ground-truth terms.
 - Synthetic systems do not validate field observations.
 - Lorenz trajectories are sensitive to initial conditions and numerical integration.
 - Temporal dependence can make blocked-fold metrics optimistic.
+- Forward-chaining does not solve distribution shift or tuning leakage.
 - AIC/BIC do not replace held-out evaluation.
 - Provenance fingerprints do not prove scientific validity.
