@@ -20,4 +20,14 @@ All core features use NumPy and run locally; arrays should be finite float data.
 - `paired_permutation_test(first, second, n_permutations=10000, seed=0) -> dict`: two-sided paired sign-flip Monte Carlo test, only valid for independent paired units with exchangeable signs under the null. Reports effect size and sample count; insufficient samples are errors.
 - `export_bundle(report, configuration, output)` and `validate_bundle(path)`: deterministic ZIP and hash validation. Hash agreement detects byte consistency only, not authenticity.
 
-- `lifeos.parameters.estimate_lotka_volterra_parameters(state, time) -> dict`: estimates four Lotka–Volterra rates using finite-difference derivatives and linear least squares; reports rank, conditioning and residual metrics. Estimates are sensitive to noise and model misspecification.\n\n`lifeos.stability.analyze_lotka_volterra_stability(parameters) -> dict`: computes the positive-rate coexistence equilibrium, Jacobian, eigenvalues and local linear classification. The ideal model gives a neutral center, not asymptotic stability.\n\n- `lifeos.bifurcation.logistic_map_bifurcation(r_values, ...) -> dict`: computes post-transient logistic-map orbit samples and finite-time Lyapunov estimates over a parameter sweep.\n- `lifeos.bifurcation.estimate_logistic_map_lyapunov(r, ...) -> dict`: estimates the orbit-averaged finite-time Lyapunov exponent for one logistic-map parameter. Positive estimates are candidate indicators only, not proof of chaos.\n\nNo API implements causal discovery, general PDE discovery, physics-law discovery, or universal symbolic regression.
+- `lifeos.parameters.estimate_lotka_volterra_parameters(state, time) -> dict`: estimates four Lotka–Volterra rates using finite-difference derivatives and linear least squares; reports rank, conditioning and residual metrics. Estimates are sensitive to noise and model misspecification.
+
+`lifeos.stability.analyze_lotka_volterra_stability(parameters) -> dict`: computes the positive-rate coexistence equilibrium, Jacobian, eigenvalues and local linear classification. The ideal model gives a neutral center, not asymptotic stability.
+
+- `lifeos.bifurcation.logistic_map_bifurcation(r_values, ...) -> dict`: computes post-transient logistic-map orbit samples and finite-time Lyapunov estimates over a parameter sweep.
+- `lifeos.bifurcation.estimate_logistic_map_lyapunov(r, ...) -> dict`: estimates the orbit-averaged finite-time Lyapunov exponent for one logistic-map parameter. Positive estimates are candidate indicators only, not proof of chaos.
+
+- `lifeos.numerical.integrate_ode(rhs, initial_state, t_span, step_size, method='rk4') -> dict`: fixed-step Euler or classical RK4 integration with strict state/RHS validation and endpoint handling.
+- `lifeos.numerical.compare_ode_solvers(...) -> dict`: compares Euler and RK4 trajectories on the same grid. Solver disagreement is not a calibrated error estimate.
+
+No API implements causal discovery, general PDE discovery, physics-law discovery, or universal symbolic regression.

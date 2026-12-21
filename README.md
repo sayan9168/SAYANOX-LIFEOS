@@ -83,7 +83,41 @@ The `lifeos.research` API adds an explicitly tentative, falsifiable hypothesis p
 
 For an example: `from lifeos.research import symbolic_regression; result = symbolic_regression(X, y, seed=7)`. CLI workflows include `lifeos hypothesis --input data.csv --target prey --output artifacts/hypothesis.json`, `lifeos compete --input data.csv --target prey --seed 7 --output artifacts/competition.json`, `lifeos symbolic --input data.csv --target prey --output artifacts/symbolic.json`, `lifeos compare-reports --first a.json --second b.json --output comparison.json`, and `lifeos bundle --report a.json --configuration config.json --output experiment.zip` followed by `lifeos validate-bundle --input experiment.zip --output validation.json`. The competition split is row-wise random and therefore must not be applied to time-dependent data as a forecasting estimate.
 
-## Parameter estimation (v1.2 research extension)\n\nEstimate Lotka–Volterra rate parameters from a CSV containing `time`, `prey`, and `predator` columns:\n\n    lifeos estimate-parameters --input data.csv --output artifacts/parameter-estimates.json\n\nThe estimator uses finite-difference derivatives and linear least squares for the model `dx/dt = alpha*x - beta*x*y`, `dy/dt = delta*x*y - gamma*y`. It reports design rank, condition number, in-sample residual metrics and explicit limitations. Derivative noise, model misspecification and non-identifiability can make estimates unreliable; this is not evidence of real-world ecological validity or causality.\n\n## Local stability analysis (v1.2 research extension)\n\nFor positive Lotka–Volterra rates in a JSON file:\n\n    lifeos stability --parameters parameters.json --output artifacts/stability.json\n\nThe report computes the coexistence equilibrium and Jacobian eigenvalues. The ideal model has a neutrally stable linear center, not an asymptotically stable attractor. This local analysis is not a field-ecology conclusion.\n\n## Bifurcation and chaos diagnostics (v1.2 research extension)\n\nSweep the discrete logistic-map parameter and record post-transient orbit samples and finite-time Lyapunov estimates:\n\n    lifeos bifurcation --r-values 2.8,3.2,3.5,3.7,3.9,4.0 --iterations 1200 --transient 800 --output artifacts/bifurcation.json\n    lifeos lyapunov --r 4.0 --iterations 5000 --transient 1000 --output artifacts/lyapunov.json\n\nA positive finite-time Lyapunov estimate is a chaos candidate indicator, not proof of chaos. Results depend on initial conditions, transient selection, finite precision and sampling; the logistic map is a mathematical benchmark, not a real-world model validation.\n\n## Cite this software
+## Parameter estimation (v1.2 research extension)
+
+Estimate Lotka–Volterra rate parameters from a CSV containing `time`, `prey`, and `predator` columns:
+
+    lifeos estimate-parameters --input data.csv --output artifacts/parameter-estimates.json
+
+The estimator uses finite-difference derivatives and linear least squares for the model `dx/dt = alpha*x - beta*x*y`, `dy/dt = delta*x*y - gamma*y`. It reports design rank, condition number, in-sample residual metrics and explicit limitations. Derivative noise, model misspecification and non-identifiability can make estimates unreliable; this is not evidence of real-world ecological validity or causality.
+
+## Local stability analysis (v1.2 research extension)
+
+For positive Lotka–Volterra rates in a JSON file:
+
+    lifeos stability --parameters parameters.json --output artifacts/stability.json
+
+The report computes the coexistence equilibrium and Jacobian eigenvalues. The ideal model has a neutrally stable linear center, not an asymptotically stable attractor. This local analysis is not a field-ecology conclusion.
+
+## Bifurcation and chaos diagnostics (v1.2 research extension)
+
+Sweep the discrete logistic-map parameter and record post-transient orbit samples and finite-time Lyapunov estimates:
+
+    lifeos bifurcation --r-values 2.8,3.2,3.5,3.7,3.9,4.0 --iterations 1200 --transient 800 --output artifacts/bifurcation.json
+    lifeos lyapunov --r 4.0 --iterations 5000 --transient 1000 --output artifacts/lyapunov.json
+
+A positive finite-time Lyapunov estimate is a chaos candidate indicator, not proof of chaos. Results depend on initial conditions, transient selection, finite precision and sampling; the logistic map is a mathematical benchmark, not a real-world model validation.
+
+## Numerical solver laboratory
+
+The Python API provides fixed-step Euler and classical RK4 integration for finite-dimensional ODEs:
+
+    from lifeos.numerical import integrate_ode
+    result = integrate_ode(lambda t, y: -y, [1.0], (0.0, 1.0), 0.01, method="rk4")
+
+`compare_ode_solvers` compares both methods on a shared grid. Solver disagreement is not a calibrated error estimate; validate with analytic solutions or step refinement.
+
+## Cite this software
 
 If you use SAYANOX LIFEOS in research, consult the archived software citation [DOI 10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041). Citation metadata is provided in [CITATION.cff](CITATION.cff); see the [citation and reproducibility guide](docs/CITATION.md). Cite the precise archived version actually used.
 

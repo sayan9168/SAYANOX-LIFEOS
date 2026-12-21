@@ -1,4 +1,14 @@
-# Changelog\n\n## Unreleased — v1.2 development\n- Added an exploratory Lotka–Volterra parameter estimator using finite-difference derivatives and linear least squares.\n- Added identifiability/conditioning diagnostics, residual metrics, CLI workflow and tests.\n- Explicitly documents noise sensitivity and model-assumption limitations.\n- Added local Jacobian eigenvalue analysis for the Lotka–Volterra coexistence equilibrium, with neutral-center interpretation and CLI support.\n- Corrected invalid-input test to check non-positive population states.\n- Added logistic-map bifurcation sweeps, orbit samples and finite-time Lyapunov diagnostics with CLI commands and limitations.\n
+# Changelog
+
+## Unreleased — v1.2 development
+- Added an exploratory Lotka–Volterra parameter estimator using finite-difference derivatives and linear least squares.
+- Added identifiability/conditioning diagnostics, residual metrics, CLI workflow and tests.
+- Explicitly documents noise sensitivity and model-assumption limitations.
+- Added local Jacobian eigenvalue analysis for the Lotka–Volterra coexistence equilibrium, with neutral-center interpretation and CLI support.
+- Corrected invalid-input test to check non-positive population states.
+- Added logistic-map bifurcation sweeps, orbit samples and finite-time Lyapunov diagnostics with CLI commands and limitations.
+- Added generic fixed-step Euler/RK4 ODE solver API and solver comparison diagnostics with strict input validation.
+
 
 All notable project changes are documented here. This project uses versioning to identify software releases.
 
