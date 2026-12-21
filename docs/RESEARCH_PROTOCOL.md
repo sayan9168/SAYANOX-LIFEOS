@@ -27,13 +27,28 @@ All are integrated using fixed-step classical RK4. These are synthetic systems w
 5. Fit sparse polynomial models using training trajectories only.
 6. Evaluate on analytic vector fields at clean held-out states.
 7. Report target-level RMSE, relative RMSE, and per-test-trajectory RMSE.
-8. Report the mean and sample standard deviation of test-trajectory RMSE as descriptive spread, not as a confidence interval.
-9. Repeat over seeds, noise levels, sampling intervals, and estimator settings.
+8. Report across-test-trajectory mean and standard deviation as descriptive spread, not a confidence interval.
 
-### Threats to validity
+## LIFEOS-R005: repeated-seed robustness
+
+1. Predeclare at least two unique integer seeds.
+2. Run the same benchmark configuration independently for every seed.
+3. Preserve each individual run's target-level RMSE.
+4. Report mean, sample standard deviation, median, and empirical 2.5%/97.5% quantiles.
+5. Interpret the summary as empirical run-to-run variation for the chosen seeds only. Do not call these values calibrated confidence intervals.
+
+## LIFEOS-R006: noise and threshold sensitivity
+
+1. Predeclare finite, non-negative noise levels and sparse-fit thresholds.
+2. Evaluate the Cartesian product of these settings using the same declared seed.
+3. Record the full configuration, train/test trajectory IDs, and target metrics for every cell.
+4. Treat this as a deterministic sensitivity grid, not a probabilistic uncertainty analysis.
+5. Avoid selecting settings based on held-out performance and then presenting the same holdout as an unbiased final estimate.
+
+## Threats to validity
 
 - The candidate polynomial library may include the known ground-truth terms.
 - The systems are idealized synthetic benchmarks, not field observations.
 - Lorenz dynamics are sensitive to initial conditions and numerical integration.
 - A small test error does not establish causal identification, scientific novelty, or real-world validity.
-- Trajectory-level standard deviation is not a calibrated uncertainty interval.
+- Repeated-seed quantiles are not calibrated confidence intervals.

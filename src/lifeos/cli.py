@@ -11,8 +11,22 @@ import numpy as np
 from lifeos.benchmark import run_benchmark
 from lifeos.data import load_numeric_csv
 from lifeos.discovery import sparse_fit
+from lifeos.robustness import run_repeated_benchmarks, run_sensitivity_sweep
 from lifeos.simulation import lotka_volterra
 from lifeos.systems import SYSTEMS
+
+
+def _common_benchmark_options(command):
+    command.add_argument("--system", choices=SYSTEMS, default="lotka_volterra")
+    command.add_argument("--trajectories", type=int, default=8)
+    command.add_argument("--steps", type=int, default=400)
+    command.add_argument("--dt", type=float, default=0.02)
+    command.add_argument("--train-fraction", type=float, default=0.75)
+    command.add_argument("--degree", type=int, default=2)
+    command.add_argument("--derivative-method", choices=["local_polynomial", "gradient"],
+                         default="local_polynomial")
+    command.add_argument("--derivative-window", type=int, default=9)
+    command.add_argument("--output", type=Path, required=True)
 
 
 def main():
@@ -29,21 +43,24 @@ def main():
     fit.add_argument("--threshold", type=float, default=0.05)
     fit.add_argument("--output", type=Path, required=True)
     bench = sub.add_parser("benchmark", help="evaluate on held-out simulated trajectories")
-    bench.add_argument("--system", choices=SYSTEMS, default="lotka_volterra")
-    bench.add_argument("--trajectories", type=int, default=8)
-    bench.add_argument("--steps", type=int, default=400)
-    bench.add_argument("--dt", type=float, default=0.02)
+    _common_benchmark_options(bench)
     bench.add_argument("--noise-std", type=float, default=0.02)
-    bench.add_argument("--train-fraction", type=float, default=0.75)
     bench.add_argument("--seed", type=int, default=7)
-    bench.add_argument("--degree", type=int, default=2)
     bench.add_argument("--threshold", type=float, default=0.05)
-    bench.add_argument("--derivative-method", choices=["local_polynomial", "gradient"],
-                       default="local_polynomial")
-    bench.add_argument("--derivative-window", type=int, default=9)
-    bench.add_argument("--output", type=Path, required=True)
+    robust = sub.add_parser("robustness", help="repeat a benchmark across random seeds")
+    _common_benchmark_options(robust)
+    robust.add_argument("--noise-std", type=float, default=0.02)
+    robust.add_argument("--threshold", type=float, default=0.05)
+    robust.add_argument("--seeds", default="7,17,27,37,47",
+                        help="comma-separated unique integer seeds; at least two")
+    sensitivity = sub.add_parser("sensitivity", help="sweep noise and sparse-fit thresholds")
+    _common_benchmark_options(sensitivity)
+    sensitivity.add_argument("--seed", type=int, default=7)
+    sensitivity.add_argument("--noise-levels", default="0,0.01,0.02,0.05")
+    sensitivity.add_argument("--thresholds", default="0.01,0.05,0.1")
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
+
     if args.command == "simulate":
         result = lotka_volterra(args.steps, args.dt)
         with args.output.open("w", encoding="utf-8", newline="") as stream:
@@ -52,6 +69,7 @@ def main():
             writer.writerows(zip(*result.values()))
         print(f"Wrote {args.steps} synthetic samples to {args.output}")
         return
+
     if args.command == "benchmark":
         report = run_benchmark(
             system=args.system, trajectories=args.trajectories, steps=args.steps, dt=args.dt,
@@ -59,23 +77,39 @@ def main():
             degree=args.degree, threshold=args.threshold,
             derivative_method=args.derivative_method, derivative_window=args.derivative_window,
         )
-        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        print(f"Wrote {args.system} held-out benchmark to {args.output}")
-        return
-    columns = load_numeric_csv(args.input)
-    if not {"time", "prey", "predator"}.issubset(columns):
-        raise SystemExit("input must contain time, prey, and predator columns")
-    gaps = np.diff(columns["time"])
-    if gaps.size == 0 or np.any(gaps <= 0) or not np.allclose(gaps, gaps[0]):
-        raise SystemExit("discovery requires uniformly sampled, increasing time values")
-    state = np.column_stack((columns["prey"], columns["predator"]))
-    derivative = np.gradient(columns[args.target], columns["time"])
-    report = sparse_fit(state, derivative, args.degree, args.threshold)
-    report.update({"target": args.target, "input": str(args.input),
-                   "derivative_method": "numpy.gradient",
-                   "limitation": "Regression is exploratory and not causal identification."})
+    elif args.command == "robustness":
+        seeds = tuple(int(value.strip()) for value in args.seeds.split(",") if value.strip())
+        report = run_repeated_benchmarks(
+            seeds=seeds, system=args.system, trajectories=args.trajectories,
+            steps=args.steps, dt=args.dt, noise_std=args.noise_std,
+            train_fraction=args.train_fraction, degree=args.degree, threshold=args.threshold,
+            derivative_method=args.derivative_method, derivative_window=args.derivative_window,
+        )
+    elif args.command == "sensitivity":
+        noises = tuple(float(value.strip()) for value in args.noise_levels.split(","))
+        thresholds = tuple(float(value.strip()) for value in args.thresholds.split(","))
+        report = run_sensitivity_sweep(
+            noise_levels=noises, thresholds=thresholds, seed=args.seed,
+            system=args.system, trajectories=args.trajectories, steps=args.steps, dt=args.dt,
+            train_fraction=args.train_fraction, degree=args.degree,
+            derivative_method=args.derivative_method, derivative_window=args.derivative_window,
+        )
+    else:
+        columns = load_numeric_csv(args.input)
+        if not {"time", "prey", "predator"}.issubset(columns):
+            raise SystemExit("input must contain time, prey, and predator columns")
+        gaps = np.diff(columns["time"])
+        if gaps.size == 0 or np.any(gaps <= 0) or not np.allclose(gaps, gaps[0]):
+            raise SystemExit("discovery requires uniformly sampled, increasing time values")
+        state = np.column_stack((columns["prey"], columns["predator"]))
+        derivative = np.gradient(columns[args.target], columns["time"])
+        report = sparse_fit(state, derivative, args.degree, args.threshold)
+        report.update({"target": args.target, "input": str(args.input),
+                       "derivative_method": "numpy.gradient",
+                       "limitation": "Regression is exploratory and not causal identification."})
+
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote exploratory report to {args.output}")
+    print(f"Wrote {args.command} report to {args.output}")
 
 
 if __name__ == "__main__":
