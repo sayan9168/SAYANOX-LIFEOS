@@ -54,6 +54,7 @@ def register_experiment(
         "experiment_id": experiment_id,
         **payload,
         "report_path": str(report_file),
+        "dataset_path": str(dataset_path) if dataset_path is not None else None,
         "registered_at_utc": datetime.now(UTC).isoformat(),
         "report_type": report.get("report", report.get("system", "unspecified")),
     }
