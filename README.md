@@ -15,29 +15,31 @@ Requires Python 3.11+.
     python -m pip install -e ".[dev]"
     pytest
 
-## Core benchmark
+## Benchmark and validation
 
     lifeos benchmark --system lotka_volterra --trajectories 8 --steps 400 --noise-std 0.02 --seed 7 --output artifacts/lotka.json
-
-## Statistical validation
-
     lifeos validate --input data.csv --target prey --degree 2 --threshold 0.05 --folds 5 --bootstrap 1000 --seed 7 --output artifacts/validation.json
 
-Blocked K-fold is not forward-time forecasting. For forecasting claims, use a predeclared forward-time holdout. Bootstrap intervals are residual-resampling summaries for the mean, not prediction intervals.
+Blocked K-fold is not forward-time forecasting. For forecasting claims, use a predeclared forward-time holdout.
 
-## v0.8 experiment provenance
+## Dataset quality assessment (v0.9)
 
-Register an existing JSON report and optionally fingerprint its source dataset:
+    lifeos assess --input data.csv --output artifacts/data-quality.json
 
-    lifeos register --report artifacts/validation.json --name "prey-validation" --dataset data.csv --registry experiments/registry.json --metadata '{"seed":7,"study":"pilot-01"}'
+The structural audit reports numeric column ranges, means, spread, unique counts, constant columns, duplicate complete rows and basic time ordering when a `time` column exists. The strict CSV loader rejects missing, non-numeric and non-finite values. This is not a domain-specific quality certification.
 
-List registered experiments:
+## HTML research report export
 
+    lifeos report --input artifacts/validation.json --output artifacts/validation.html
+
+The exporter creates a self-contained HTML document and escapes report content before embedding it.
+
+## Experiment provenance (v0.8)
+
+    lifeos register --report artifacts/validation.json --name "prey-validation" --dataset data.csv --registry experiments/registry.json --metadata '{"seed":7}'
     lifeos experiments --registry experiments/registry.json
 
-The registry records a deterministic experiment ID, SHA-256 report and dataset fingerprints, metadata, report type and registration timestamp. Re-registering an identical report/name/dataset/metadata combination is idempotent.
-
-The registry is a local JSON file. It is not a transactional multi-user database: concurrent writers should be serialized, and files should be backed up. A SHA-256 fingerprint detects content changes but does not prove data authenticity or scientific correctness.
+The local registry stores deterministic experiment IDs and SHA-256 report/dataset fingerprints. It is a single-writer JSON file, not a transactional multi-user database. Hashes do not prove authenticity or scientific correctness.
 
 ## Included systems
 
@@ -56,7 +58,8 @@ All systems are deterministic synthetic benchmarks using fixed-step RK4.
 - AIC/BIC do not replace independent predictive validation.
 - Blocked K-fold may train on observations later than a held-out block.
 - Repeated-seed quantiles are empirical summaries, not calibrated confidence intervals.
-- Registry hashes provide provenance fingerprints, not authenticity guarantees.
+- Dataset structural checks require domain interpretation.
+- Provenance fingerprints do not prove data authenticity.
 
 ## License
 

@@ -28,13 +28,21 @@ Only score against independently known ground truth. Predeclare support toleranc
 Use contiguous held-out blocks; report fold metrics and ordered residual diagnostics. This is not forward-chaining forecasting. Bootstrap residual mean intervals are not prediction intervals.
 
 ## LIFEOS-R010: experiment provenance registry
-1. Save the report as a JSON object.
-2. Optionally fingerprint the source dataset using SHA-256.
-3. Register a descriptive name and JSON metadata.
-4. Derive a deterministic experiment ID from name, report hash, dataset hash and metadata.
-5. Preserve the registry JSON and source artifacts with the study.
-6. Treat the registry as a local single-writer file; serialize concurrent updates.
-7. Hashes detect content changes but do not establish authenticity, correctness or chain of custody.
+Save reports as JSON objects, optionally fingerprint datasets with SHA-256, derive deterministic IDs from report/configuration hashes, and preserve source artifacts. Serialize concurrent updates because the registry is a local single-writer JSON file. Hashes do not establish authenticity or scientific validity.
+
+## LIFEOS-R011: dataset quality assessment
+1. Validate that the input is a headered numeric CSV.
+2. Reject malformed, non-numeric and non-finite values.
+3. Report row/column counts, ranges, means, spread and unique counts.
+4. Flag constant columns and duplicate complete rows.
+5. If a time column exists, report strict ordering and uniform spacing.
+6. Interpret warnings using domain knowledge; this is not a universal quality score.
+
+## LIFEOS-R012: HTML research report export
+1. Accept a JSON object report.
+2. Escape all report-derived strings before embedding in HTML.
+3. Preserve the original JSON as the machine-readable source of record.
+4. Treat HTML as a presentation artifact, not an independent validation result.
 
 ## Threats to validity
 - Polynomial feature libraries may contain known ground-truth terms.

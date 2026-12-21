@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -36,11 +36,11 @@ def register_experiment(
         raise FileNotFoundError(report_file)
     report = json.loads(report_file.read_text(encoding="utf-8"))
     if not isinstance(report, dict):
-        raise ValueError("experiment report must contain a JSON object")
+        raise TypeError("experiment report must contain a JSON object")
     if not isinstance(name, str) or not name.strip():
         raise ValueError("name must be a non-empty string")
     if metadata is not None and not isinstance(metadata, dict):
-        raise ValueError("metadata must be a JSON object")
+        raise TypeError("metadata must be a JSON object")
     report_hash = sha256_file(report_file)
     dataset_hash = sha256_file(dataset_path) if dataset_path is not None else None
     payload = {
@@ -54,7 +54,7 @@ def register_experiment(
         "experiment_id": experiment_id,
         **payload,
         "report_path": str(report_file),
-        "registered_at_utc": datetime.now(timezone.utc).isoformat(),
+        "registered_at_utc": datetime.now(UTC).isoformat(),
         "report_type": report.get("report", report.get("system", "unspecified")),
     }
     registry = Path(registry_path)

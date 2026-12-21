@@ -12,6 +12,7 @@ from lifeos.benchmark import run_benchmark
 from lifeos.data import load_numeric_csv
 from lifeos.discovery import sparse_fit
 from lifeos.experiments import list_experiments, register_experiment
+from lifeos.reporting import assess_dataset, export_html_report
 from lifeos.robustness import run_repeated_benchmarks, run_sensitivity_sweep
 from lifeos.simulation import lotka_volterra
 from lifeos.systems import SYSTEMS
@@ -91,6 +92,12 @@ def main():
     register.add_argument("--metadata", default="{}")
     listing = sub.add_parser("experiments", help="list locally registered experiments")
     listing.add_argument("--registry", type=Path, default=Path("experiments/registry.json"))
+    assess = sub.add_parser("assess", help="audit numeric CSV dataset quality")
+    assess.add_argument("--input", type=Path, required=True)
+    assess.add_argument("--output", type=Path, required=True)
+    render = sub.add_parser("report", help="export a JSON report as standalone HTML")
+    render.add_argument("--input", type=Path, required=True)
+    render.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
     if args.command == "experiments":
@@ -104,6 +111,16 @@ def main():
         result = register_experiment(args.report, args.registry, name=args.name,
                                      dataset_path=args.dataset, metadata=metadata)
         print(json.dumps(result, indent=2))
+        return
+    if args.command == "report":
+        export_html_report(args.input, args.output)
+        print(f"Wrote HTML research report to {args.output}")
+        return
+    if args.command == "assess":
+        result = assess_dataset(args.input)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote dataset quality report to {args.output}")
         return
 
     args.output.parent.mkdir(parents=True, exist_ok=True)

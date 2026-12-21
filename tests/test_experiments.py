@@ -25,7 +25,7 @@ def test_register_experiment_records_hashes_and_is_idempotent(tmp_path):
 def test_register_requires_json_object_and_valid_name(tmp_path):
     report = tmp_path / "bad.json"
     report.write_text("[]", encoding="utf-8")
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         register_experiment(report, tmp_path / "registry.json", name="bad")
     report.write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError):
