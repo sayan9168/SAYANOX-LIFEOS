@@ -19,31 +19,33 @@ Requires Python 3.11+.
 
     lifeos benchmark --system lotka_volterra --trajectories 8 --steps 400 --noise-std 0.02 --seed 7 --output artifacts/lotka.json
 
-Run logistic population growth:
-
-    lifeos benchmark --system logistic --trajectories 8 --steps 400 --noise-std 0.02 --seed 7 --output artifacts/logistic.json
-
-Run the Lorenz chaotic system (use a smaller time step):
-
-    lifeos benchmark --system lorenz --dt 0.005 --trajectories 8 --steps 400 --noise-std 0.01 --seed 7 --output artifacts/lorenz.json
+Logistic and Lorenz systems are also supported. Use a smaller time step for Lorenz, such as `--dt 0.005`.
 
 ## v0.5 research features
 
-### Repeated-seed robustness
+- Repeated-seed robustness summaries: mean, sample standard deviation, median and empirical quantiles.
+- Noise and sparse-fit threshold sensitivity sweeps.
+- Empirical quantiles describe selected runs only; they are not calibrated confidence intervals.
 
-Repeat a benchmark with independent seeds and summarize target-level RMSE:
+## v0.6 model validation features
 
-    lifeos robustness --system logistic --seeds 7,17,27,37,47 --output artifacts/robustness.json
+### Sparse model selection
 
-The report includes mean, sample standard deviation, median, empirical 2.5% and 97.5% quantiles, and each run's RMSE. These quantiles describe only the selected seeded runs; they are not calibrated confidence intervals.
+    lifeos model-select --input data.csv --target prey --degree 2 --thresholds 0.001,0.01,0.05,0.1 --output artifacts/model-selection.json
 
-### Noise and threshold sensitivity
+The report compares active-term count, in-sample RMSE, R², AIC and BIC. The selected threshold minimizes BIC, with AIC as tie-breaker. This is a fitting-data diagnostic, not unbiased predictive validation; use an independent holdout or nested validation for that.
 
-Sweep measurement-noise and sparse-regression threshold settings:
+### Equation recovery scoring
 
-    lifeos sensitivity --system logistic --noise-levels 0,0.01,0.02,0.05 --thresholds 0.01,0.05,0.1 --output artifacts/sensitivity.json
+When ground truth is independently known:
 
-The output records every setting and its benchmark metrics. This is a deterministic parameter grid for exploration, not a probabilistic uncertainty estimate.
+    from lifeos.validation import equation_recovery_metrics
+    result = equation_recovery_metrics(
+        {"1": 2.0, "x1": 3.0},
+        [{"term": "1", "coefficient": 2.0}, {"term": "x1", "coefficient": 3.0}],
+    )
+
+This reports support precision, recall, F1, false positives/negatives and coefficient RMSE over the union of active terms. Do not use it when ground truth is unknown.
 
 ## Included systems
 
@@ -61,27 +63,24 @@ All systems use deterministic initial-condition schedules and fixed-step classic
 - Entire trajectories, not individual time points, are assigned to train or test.
 - Sparse polynomial regression is fitted on training trajectories only.
 - Evaluation uses the analytic vector field at clean held-out states.
-- Reports include per-target RMSE, relative RMSE, and per-test-trajectory RMSE.
-- Repeated-seed summaries describe run-to-run variation for the declared seeds.
+- Reports include per-target RMSE, relative RMSE and per-test-trajectory RMSE.
 
 ## Scientific safeguards and limitations
 
 - The polynomial feature family can contain the known benchmark equations.
+- AIC/BIC are computed on supplied fitting data and do not replace held-out validation.
 - Lorenz trajectories are sensitive to initial conditions and numerical integration.
-- Smoothing may reduce variance while increasing bias.
-- Results depend on noise, sampling interval, window, threshold, and identifiability.
 - Repeated-seed quantiles are not calibrated confidence intervals.
-- Synthetic tests do not validate field data, causal claims, or scientific novelty.
+- Synthetic tests do not validate field data, causal claims or scientific novelty.
 
 ## Current scope
 
 - Three deterministic RK4 dynamical-system simulators.
 - Local-polynomial and finite-difference derivative estimators.
-- Sparse polynomial regression baseline.
-- Whole-trajectory held-out benchmarks.
-- Repeated-seed robustness summaries.
-- Noise/threshold sensitivity sweeps.
-- Numeric CSV validation, JSON reports, CLI, tests, and GitHub Actions CI.
+- Sparse polynomial regression and trajectory-holdout benchmarks.
+- Repeated-seed robustness and noise/threshold sensitivity.
+- AIC/BIC model comparison and known-equation support recovery scoring.
+- Numeric CSV validation, JSON reports, CLI, tests and GitHub Actions CI.
 
 ## License
 
