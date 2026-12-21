@@ -1,5 +1,7 @@
 # SAYANOX LIFEOS
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25472041.svg)](https://doi.org/10.5281/zenodo.25472041)
+
 **Living Intelligence & Adaptive Systems Research Engine**
 
 LIFEOS is an open-source, local-first toolkit for reproducible experiments on dynamical systems and exploratory equation discovery.
@@ -76,6 +78,14 @@ All systems are deterministic synthetic benchmarks using fixed-step RK4.
 - Repeated-seed quantiles are empirical summaries, not calibrated confidence intervals.
 - Dataset structural checks require domain interpretation.
 - Provenance fingerprints do not prove data authenticity.
+
+## Cite this software
+
+If you use SAYANOX LIFEOS in research, cite the archived record:
+
+**DOI:** [10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041)
+
+The DOI resolves to the Zenodo record. Refer to that record for the archived version and its citation metadata.
 
 ## License
 
