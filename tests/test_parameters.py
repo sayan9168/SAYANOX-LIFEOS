@@ -22,4 +22,4 @@ def test_parameter_estimator_rejects_invalid_inputs():
     with pytest.raises(ValueError):
         estimate_lotka_volterra_parameters([[1, 2]] * 5, [0, 1, 2, 3, 3])
     with pytest.raises(ValueError):
-        estimate_lotka_volterra_parameters([[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]], [0, 1, 2, 3, 4])
+        estimate_lotka_volterra_parameters([[0, 2], [2, 3], [3, 4], [4, 5], [5, 6]], [0, 1, 2, 3, 4])

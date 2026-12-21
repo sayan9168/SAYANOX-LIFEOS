@@ -22,6 +22,7 @@ from lifeos.systems import SYSTEMS
 from lifeos.validation import compare_sparse_models
 from lifeos.competition import compete_models
 from lifeos.parameters import estimate_lotka_volterra_parameters
+from lifeos.stability import analyze_lotka_volterra_stability
 from lifeos.research import (compare_experiments, export_bundle, propose_hypothesis,
                              symbolic_regression)
 
@@ -153,8 +154,17 @@ def main():
     estimate = sub.add_parser("estimate-parameters", help="estimate Lotka-Volterra rates from observed prey/predator data")
     estimate.add_argument("--input", type=Path, required=True)
     estimate.add_argument("--output", type=Path, required=True)
+    stability = sub.add_parser("stability", help="analyze local stability of the Lotka-Volterra coexistence equilibrium")
+    stability.add_argument("--parameters", type=Path, required=True, help="JSON object containing alpha, beta, gamma, delta")
+    stability.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    if args.command == "stability":
+        report = analyze_lotka_volterra_stability(json.loads(args.parameters.read_text(encoding="utf-8")))
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        print(f"Wrote stability report to {args.output}")
+        return
     if args.command == "estimate-parameters":
         columns = load_numeric_csv(args.input)
         if not {"time", "prey", "predator"}.issubset(columns):

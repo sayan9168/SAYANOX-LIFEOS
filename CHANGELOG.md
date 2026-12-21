@@ -1,4 +1,4 @@
-# Changelog\n\n## Unreleased — v1.2 development\n- Added an exploratory Lotka–Volterra parameter estimator using finite-difference derivatives and linear least squares.\n- Added identifiability/conditioning diagnostics, residual metrics, CLI workflow and tests.\n- Explicitly documents noise sensitivity and model-assumption limitations.\n
+# Changelog\n\n## Unreleased — v1.2 development\n- Added an exploratory Lotka–Volterra parameter estimator using finite-difference derivatives and linear least squares.\n- Added identifiability/conditioning diagnostics, residual metrics, CLI workflow and tests.\n- Explicitly documents noise sensitivity and model-assumption limitations.\n- Added local Jacobian eigenvalue analysis for the Lotka–Volterra coexistence equilibrium, with neutral-center interpretation and CLI support.\n- Corrected invalid-input test to check non-positive population states.\n
 
 All notable project changes are documented here. This project uses versioning to identify software releases.
 
