@@ -62,26 +62,33 @@ Save reports as JSON objects, optionally fingerprint datasets with SHA-256, deri
 ## LIFEOS-R015: registry integrity audit
 Recompute SHA-256 for each registered report and optional dataset. Classify each artifact as match, mismatch, not recorded or unverifiable. Hash agreement establishes byte equality only, not source authenticity or scientific validity.
 
-## LIFEOS-R016: reproducibility record
-For every reported experiment, preserve enough information for an independent researcher to understand and attempt to reproduce it:
-1. Record the LIFEOS version and exact commit or archived DOI version.
-2. Record Python, NumPy, and relevant dependency versions.
-3. Preserve dataset origin, license, preprocessing steps, and checksums where appropriate.
-4. Record model configuration, solver settings, random seeds, and data partitions.
-5. Predeclare primary metrics and validation protocol.
-6. Preserve machine-readable outputs and document failed or inconclusive runs.
-7. Keep confirmatory data separate from model selection and calibration data.
+## LIFEOS-R016: model competition on a common holdout
+1. Predeclare candidates, split fraction and seed.
+2. Create a single seeded row split before fitting; use identical train and test indices for every candidate.
+3. Fit transformations and coefficients using training rows only. Current competition fits raw polynomial features; it learns no held-out normalization.
+4. Report held-out RMSE, MAE and R², plus AIC/BIC calculated from held-out residual likelihood and the active parameter count. These test-set AIC/BIC are descriptive comparisons, not classical training-likelihood criteria.
+5. Selection by holdout makes the winning score optimistic. Use nested validation or a final untouched dataset for confirmatory estimation.
+
+## LIFEOS-R017: paired sign-flip test and bootstrap
+1. Pass paired scores indexed by independent sampling units, not individual dependent time samples.
+2. Sign-flip permutation tests a zero-centered paired difference under exchangeable signs; report the two-sided Monte Carlo p-value, number of pairs, effect size and seed.
+3. A percentile bootstrap interval for a mean assumes the supplied observations represent independent sampling units. Block or cluster resampling is needed when the sampling design is dependent.
+4. Invalid or fewer-than-two paired observations are errors; no significance claim is made without a valid test.
+
+## LIFEOS-R018: bounded symbolic and hypothesis proposals
+1. Restrict symbolic search to documented fixed arithmetic and elementary-function grammar and explicit depth/feature bounds.
+2. Use seeded held-out rows; do not iteratively tune and reuse that holdout.
+3. Report complexity and held-out error. This is a candidate expression, not a recovered law.
+4. A generated hypothesis records assumptions, evidence and explicit falsification criteria and is always labeled unvalidated.
+
+## LIFEOS-R019: reproducibility record
+For each experiment, record the LIFEOS version and commit or archived DOI version, Python and NumPy versions, dataset origin/license/preprocessing and checksums, model configuration, solver settings, random seeds, data partitions, predeclared metrics, and validation protocol. Preserve machine-readable output and document failed or inconclusive runs. Keep final confirmatory data separate from model selection and calibration data.
 
 ## Threats to validity
-
 - Polynomial feature libraries may contain known ground-truth terms.
 - Synthetic systems do not validate field observations.
 - Lorenz trajectories are sensitive to initial conditions and numerical integration.
 - Temporal dependence can make blocked-fold metrics optimistic.
-- AIC/BIC do not replace held-out evaluation.
-- Conformal coverage assumptions can fail under serial dependence or distribution shift.
-- Provenance fingerprints do not prove data authenticity or scientific validity.
-
-## Software citation
-
-The archived software record is identified by [DOI 10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041). Consult [CITATION.md](CITATION.md) for citation and reproducibility instructions.
+- AIC/BIC do not replace independent predictive validation.
+- Provenance fingerprints do not prove authenticity or scientific validity.
+- Row-wise random splits are not appropriate for time-ordered or clustered datasets.

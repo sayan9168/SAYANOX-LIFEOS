@@ -1,16 +1,10 @@
 # SAYANOX LIFEOS
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25472041.svg)](https://doi.org/10.5281/zenodo.25472041)
-
 **Living Intelligence & Adaptive Systems Research Engine**
-
-[![CI](https://github.com/sayan9168/SAYANOX-LIFEOS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sayan9168/SAYANOX-LIFEOS/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 
 LIFEOS is an open-source, local-first toolkit for reproducible experiments on dynamical systems and exploratory equation discovery.
 
-> **Research Preview:** benchmark outputs are exploratory mathematical results, not established scientific discoveries. Regression does not establish causality or real-world validity.
+> Research preview: benchmark outputs are exploratory mathematical results, not established scientific discoveries. Regression does not establish causality or real-world validity.
 
 ## Quick start
 
@@ -28,13 +22,13 @@ Requires Python 3.11+.
 
 Blocked K-fold is not forward-time forecasting. For forecasting claims, use a predeclared forward-time holdout.
 
-## Dataset quality assessment
+## Dataset quality assessment (v0.9)
 
     lifeos assess --input data.csv --output artifacts/data-quality.json
 
 The structural audit reports numeric column ranges, means, spread, unique counts, constant columns, duplicate complete rows and basic time ordering when a `time` column exists. The strict CSV loader rejects missing, non-numeric and non-finite values. This is not a domain-specific quality certification.
 
-## Forward validation and uncertainty intervals
+## Forward validation and uncertainty intervals (v1.0)
 
     lifeos forecast-validate --input data.csv --target prey --folds 5 --output artifacts/forward.json
 
@@ -56,7 +50,7 @@ Available artifacts are checked against stored SHA-256 fingerprints. Missing fil
 
 The exporter creates a self-contained HTML document and escapes report content before embedding it.
 
-## Experiment provenance
+## Experiment provenance (v0.8)
 
     lifeos register --report artifacts/validation.json --name "prey-validation" --dataset data.csv --registry experiments/registry.json --metadata '{"seed":7}'
     lifeos experiments --registry experiments/registry.json
@@ -83,13 +77,15 @@ All systems are deterministic synthetic benchmarks using fixed-step RK4.
 - Dataset structural checks require domain interpretation.
 - Provenance fingerprints do not prove data authenticity.
 
+## Research engine extensions (v1.1)
+
+The `lifeos.research` API adds an explicitly tentative, falsifiable hypothesis proposal; bounded symbolic expression search with a seeded held-out split; bootstrap intervals over supplied independent sampling units; descriptive report comparison; stable dataset fingerprints; and deterministic ZIP reproducibility bundles (`export_bundle` / `validate_bundle`). These helpers are Python APIs and do not imply automated scientific validation. Symbolic search uses a restricted arithmetic/trigonometric/exponential/log-absolute grammar, clips exponential inputs, and skips non-finite results. Its finite bounded search is not general symbolic regression. Bootstrap intervals require defensible independent sampling units; temporal dependence needs a dedicated design.
+
+For an example: `from lifeos.research import symbolic_regression; result = symbolic_regression(X, y, seed=7)`. CLI workflows include `lifeos hypothesis --input data.csv --target prey --output artifacts/hypothesis.json`, `lifeos compete --input data.csv --target prey --seed 7 --output artifacts/competition.json`, `lifeos symbolic --input data.csv --target prey --output artifacts/symbolic.json`, `lifeos compare-reports --first a.json --second b.json --output comparison.json`, and `lifeos bundle --report a.json --configuration config.json --output experiment.zip` followed by `lifeos validate-bundle --input experiment.zip --output validation.json`. The competition split is row-wise random and therefore must not be applied to time-dependent data as a forecasting estimate.
+
 ## Cite this software
 
-If you use SAYANOX LIFEOS in research, cite the archived software record:
-
-**DOI:** [10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041)
-
-Machine-readable citation metadata is provided in [CITATION.cff](CITATION.cff). See the [citation and reproducibility guide](docs/CITATION.md) and [changelog](CHANGELOG.md). Use the creator list, publication date, and version-specific citation displayed by Zenodo for the exact archived record.
+If you use SAYANOX LIFEOS in research, consult the archived software citation [DOI 10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041). Citation metadata is provided in [CITATION.cff](CITATION.cff); see the [citation and reproducibility guide](docs/CITATION.md). Cite the precise archived version actually used.
 
 ## License
 

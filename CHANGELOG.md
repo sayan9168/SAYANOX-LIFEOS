@@ -2,29 +2,19 @@
 
 All notable project changes are documented here. This project uses versioning to identify software releases.
 
-## [1.0.0] - Research Preview
+## 1.1.0 — Research engine upgrade
+- Added tentative hypothesis proposals with assumptions, evidence fingerprints and falsification criteria.
+- Added bounded symbolic expression search with a seeded held-out evaluation and complexity penalty.
+- Added bootstrap intervals, paired permutation testing, descriptive report comparison, dataset fingerprints, and deterministic reproducibility bundles.
+- Added model competition, configurable feature functions, conditioning diagnostics, and research CLI workflows.
+- Added architecture, API, and research protocol documentation. Outputs remain exploratory and do not assert causal or scientific findings.
 
-### Added
+## 1.0.0 — Research Preview
 - Deterministic synthetic dynamical-system simulation with RK4.
 - Sparse polynomial equation discovery and model comparison.
-- Multi-system benchmark coverage for Lotka–Volterra, logistic growth, and Lorenz dynamics.
-- Repeated-seed robustness and sensitivity analysis.
-- Blocked validation, forward-chaining validation, and residual diagnostics.
-- Dataset structural assessment and self-contained HTML report export.
-- Experiment registry with SHA-256 report and optional dataset fingerprints.
-- Split-conformal residual intervals with explicit exchangeability limitations.
-- Registry integrity audit.
-- Command-line interface, automated tests, and continuous integration.
+- Benchmarks for Lotka–Volterra, logistic growth, and Lorenz systems.
+- Repeated-seed robustness, sensitivity analysis, blocked and forward-chaining validation, and residual diagnostics.
+- Dataset assessment, HTML report export, provenance registry, split-conformal intervals, registry integrity audit, CLI, tests, and CI.
+- Synthetic recovery is not evidence of real-world validity or scientific novelty; hashes establish byte equality, not authenticity.
 
-### Research safeguards
-- Synthetic benchmarks are not evidence of real-world validity or scientific novelty.
-- Regression and association do not establish causality.
-- Hash matches establish byte equality, not authenticity or scientific validity.
-- Conformal nominal coverage depends on exchangeability; temporal dependence and distribution shift can invalidate it.
-
-### Citation
-Archived software record: https://doi.org/10.5281/zenodo.25472041
-
-## [Unreleased]
-
-Planned work is tracked through GitHub issues and future releases. No unreleased functionality is implied by this section.
+Archived software record: [DOI 10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041). Version-specific citation metadata is in `CITATION.cff` and `docs/CITATION.md`.
