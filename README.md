@@ -1,3 +1,5 @@
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25472041.svg)](https://doi.org/10.5281/zenodo.25472041)
+
 # SAYANOX LIFEOS
 
 **Living Intelligence & Adaptive Systems Research Engine**
