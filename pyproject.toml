@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sayanox-lifeos"
-version = "1.0.0"
+version = "1.1.0"
 description = "Reproducible research tools for complex adaptive systems"
 readme = "README.md"
 requires-python = ">=3.11"

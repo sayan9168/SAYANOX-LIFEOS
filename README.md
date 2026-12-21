@@ -77,6 +77,12 @@ All systems are deterministic synthetic benchmarks using fixed-step RK4.
 - Dataset structural checks require domain interpretation.
 - Provenance fingerprints do not prove data authenticity.
 
+## Research engine extensions (v1.1)
+
+The `lifeos.research` API adds an explicitly tentative, falsifiable hypothesis proposal; bounded symbolic expression search with a seeded held-out split; bootstrap intervals over supplied independent sampling units; descriptive report comparison; stable dataset fingerprints; and deterministic ZIP reproducibility bundles (`export_bundle` / `validate_bundle`). These helpers are Python APIs and do not imply automated scientific validation. Symbolic search uses a restricted arithmetic/trigonometric/exponential/log-absolute grammar, clips exponential inputs, and skips non-finite results. Its finite bounded search is not general symbolic regression. Bootstrap intervals require defensible independent sampling units; temporal dependence needs a dedicated design.
+
+For an example: `from lifeos.research import symbolic_regression; result = symbolic_regression(X, y, seed=7)`. CLI workflows include `lifeos hypothesis --input data.csv --target prey --output artifacts/hypothesis.json`, `lifeos compete --input data.csv --target prey --seed 7 --output artifacts/competition.json`, `lifeos symbolic --input data.csv --target prey --output artifacts/symbolic.json`, `lifeos compare-reports --first a.json --second b.json --output comparison.json`, and `lifeos bundle --report a.json --configuration config.json --output experiment.zip` followed by `lifeos validate-bundle --input experiment.zip --output validation.json`. The competition split is row-wise random and therefore must not be applied to time-dependent data as a forecasting estimate.
+
 ## License
 
 Apache-2.0. See LICENSE.

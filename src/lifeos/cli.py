@@ -20,6 +20,9 @@ from lifeos.robustness import run_repeated_benchmarks, run_sensitivity_sweep
 from lifeos.simulation import lotka_volterra
 from lifeos.systems import SYSTEMS
 from lifeos.validation import compare_sparse_models
+from lifeos.competition import compete_models
+from lifeos.research import (compare_experiments, export_bundle, propose_hypothesis,
+                             symbolic_regression)
 
 
 def _common_benchmark_options(command):
@@ -116,8 +119,52 @@ def main():
     render = sub.add_parser("report", help="export a JSON report as standalone HTML")
     render.add_argument("--input", type=Path, required=True)
     render.add_argument("--output", type=Path, required=True)
+    competition = sub.add_parser("compete", help="compare candidate sparse models on one holdout")
+    competition.add_argument("--input", type=Path, required=True)
+    competition.add_argument("--target", choices=["prey", "predator"], required=True)
+    competition.add_argument("--candidates", default="1:0,2:0.01,2:0.05", help="comma-separated degree:threshold pairs")
+    competition.add_argument("--test-fraction", type=float, default=0.2)
+    competition.add_argument("--seed", type=int, default=7)
+    competition.add_argument("--output", type=Path, required=True)
+    hypothesis = sub.add_parser("hypothesis", help="propose a tentative falsifiable hypothesis")
+    hypothesis.add_argument("--input", type=Path, required=True)
+    hypothesis.add_argument("--target", choices=["prey", "predator"], required=True)
+    hypothesis.add_argument("--degree", type=int, default=2)
+    hypothesis.add_argument("--threshold", type=float, default=0.05)
+    hypothesis.add_argument("--output", type=Path, required=True)
+    symbolic = sub.add_parser("symbolic", help="run bounded symbolic expression search")
+    symbolic.add_argument("--input", type=Path, required=True)
+    symbolic.add_argument("--target", choices=["prey", "predator"], required=True)
+    symbolic.add_argument("--max-depth", type=int, default=2)
+    symbolic.add_argument("--seed", type=int, default=7)
+    symbolic.add_argument("--output", type=Path, required=True)
+    compare = sub.add_parser("compare-reports", help="compare two JSON experiment reports")
+    compare.add_argument("--first", type=Path, required=True)
+    compare.add_argument("--second", type=Path, required=True)
+    compare.add_argument("--output", type=Path, required=True)
+    bundle = sub.add_parser("bundle", help="create deterministic reproducibility ZIP bundle")
+    bundle.add_argument("--report", type=Path, required=True)
+    bundle.add_argument("--configuration", type=Path, required=True)
+    bundle.add_argument("--output", type=Path, required=True)
+    verify = sub.add_parser("validate-bundle", help="validate bundle members and hashes")
+    verify.add_argument("--input", type=Path, required=True)
+    verify.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    if args.command in {"compare-reports", "bundle", "validate-bundle"}:
+        if args.command == "compare-reports":
+            result = compare_experiments(json.loads(args.first.read_text()), json.loads(args.second.read_text()))
+        elif args.command == "bundle":
+            result = export_bundle(json.loads(args.report.read_text()), json.loads(args.configuration.read_text()), args.output)
+            print(f"Wrote reproducibility bundle to {args.output}")
+            return
+        else:
+            from lifeos.research import validate_bundle
+            result = validate_bundle(args.input)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote {args.command} result to {args.output}")
+        return
     if args.command == "experiments":
         print(json.dumps(list_experiments(args.registry), indent=2))
         return
@@ -167,7 +214,23 @@ def main():
             writer.writerows(zip(*result.values()))
         print(f"Wrote {args.steps} synthetic samples to {args.output}")
         return
-    if args.command == "forecast-validate":
+    if args.command in {"compete", "symbolic", "hypothesis"}:
+        state, target = _load_discovery_data(args.input, args.target)
+        if args.command == "hypothesis":
+            fitted = sparse_fit(state, target, args.degree, args.threshold)
+            report = propose_hypothesis(state, target, fitted)
+        elif args.command == "compete":
+            try:
+                candidates = tuple((int(item.split(":")[0]), float(item.split(":")[1]))
+                                  for item in args.candidates.split(","))
+            except (ValueError, IndexError) as exc:
+                raise SystemExit("--candidates must be comma-separated degree:threshold pairs") from exc
+            report = compete_models(state, target, candidates=candidates,
+                                    test_fraction=args.test_fraction, seed=args.seed)
+        else:
+            report = symbolic_regression(state, target, max_depth=args.max_depth, seed=args.seed)
+        report.update({"target": args.target, "input": str(args.input)})
+    elif args.command == "forecast-validate":
         state, target = _load_discovery_data(args.input, args.target)
         report = forward_chaining_validation(state, target, n_splits=args.folds,
             degree=args.degree, threshold=args.threshold)
