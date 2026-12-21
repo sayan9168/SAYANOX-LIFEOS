@@ -1,14 +1,18 @@
 """LIFEOS command-line interface."""
 from __future__ import annotations
+
 import argparse
 import csv
 import json
 from pathlib import Path
+
 import numpy as np
+
 from lifeos.benchmark import run_benchmark
 from lifeos.data import load_numeric_csv
 from lifeos.discovery import sparse_fit
 from lifeos.simulation import lotka_volterra
+from lifeos.systems import SYSTEMS
 
 
 def main():
@@ -25,6 +29,7 @@ def main():
     fit.add_argument("--threshold", type=float, default=0.05)
     fit.add_argument("--output", type=Path, required=True)
     bench = sub.add_parser("benchmark", help="evaluate on held-out simulated trajectories")
+    bench.add_argument("--system", choices=SYSTEMS, default="lotka_volterra")
     bench.add_argument("--trajectories", type=int, default=8)
     bench.add_argument("--steps", type=int, default=400)
     bench.add_argument("--dt", type=float, default=0.02)
@@ -49,13 +54,13 @@ def main():
         return
     if args.command == "benchmark":
         report = run_benchmark(
-            trajectories=args.trajectories, steps=args.steps, dt=args.dt,
+            system=args.system, trajectories=args.trajectories, steps=args.steps, dt=args.dt,
             noise_std=args.noise_std, train_fraction=args.train_fraction, seed=args.seed,
             degree=args.degree, threshold=args.threshold,
-            derivative_method=args.derivative_method, derivative_window=args.derivative_window
+            derivative_method=args.derivative_method, derivative_window=args.derivative_window,
         )
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        print(f"Wrote held-out trajectory benchmark to {args.output}")
+        print(f"Wrote {args.system} held-out benchmark to {args.output}")
         return
     columns = load_numeric_csv(args.input)
     if not {"time", "prey", "predator"}.issubset(columns):

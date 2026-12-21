@@ -2,9 +2,9 @@
 
 **Living Intelligence & Adaptive Systems Research Engine**
 
-LIFEOS is an open-source, local-first research toolkit for reproducible experiments on complex adaptive systems. Version 0.3 adds a NumPy-only local-polynomial derivative estimator for experiments with measurement noise.
+LIFEOS is an open-source, local-first toolkit for reproducible experiments on dynamical systems and exploratory equation discovery.
 
-> Research preview: results are exploratory model outputs, not established scientific discoveries. Regression does not establish causality. Equation recovery depends on data quality, sampling, noise, assumptions, and identifiability.
+> Research preview: benchmark outputs are exploratory mathematical results, not established scientific discoveries. Regression does not establish causality or real-world validity.
 
 ## Quick start
 
@@ -15,55 +15,56 @@ Requires Python 3.11+.
     python -m pip install -e ".[dev]"
     pytest
 
-Generate synthetic predator–prey data:
+Run the default Lotka–Volterra benchmark:
 
-    lifeos simulate --steps 500 --dt 0.02 --output artifacts/lotka_volterra.csv
+    lifeos benchmark --system lotka_volterra --trajectories 8 --steps 400 --noise-std 0.02 --seed 7 --output artifacts/lotka.json
 
-Fit an exploratory model:
+Run logistic population growth:
 
-    lifeos discover --input artifacts/lotka_volterra.csv --target prey --output artifacts/prey_model.json
+    lifeos benchmark --system logistic --trajectories 8 --steps 400 --noise-std 0.02 --seed 7 --output artifacts/logistic.json
 
-Run with local-polynomial derivative estimation:
+Run the Lorenz chaotic system (a smaller time step is recommended):
 
-    lifeos benchmark --trajectories 8 --steps 400 --noise-std 0.02 --derivative-method local_polynomial --derivative-window 9 --seed 7 --output artifacts/benchmark.json
+    lifeos benchmark --system lorenz --dt 0.005 --trajectories 8 --steps 400 --noise-std 0.01 --seed 7 --output artifacts/lorenz.json
 
-Compare with the finite-difference baseline:
+Compare derivative estimators with --derivative-method local_polynomial or --derivative-method gradient. The local-polynomial window must be odd and at least 5.
 
-    lifeos benchmark --trajectories 8 --steps 400 --noise-std 0.02 --derivative-method gradient --seed 7 --output artifacts/gradient.json
+## Included systems
 
-## Derivative estimators
+| System | State dimension | Model |
+|---|---:|---|
+| lotka_volterra | 2 | Predator–prey interaction |
+| logistic | 1 | Logistic population growth |
+| lorenz | 3 | Lorenz chaotic system |
 
-- local_polynomial (default): moving local least-squares polynomial fit; supports irregular timestamps and uses NumPy only.
-- gradient: NumPy finite-difference baseline.
+All systems are generated with deterministic initial-condition schedules and integrated using fixed-step classical RK4. These are synthetic benchmarks with known vector fields.
 
-The local-polynomial window must be odd. Window size trades variance against smoothing bias; it should be selected before examining test results and recorded. Smoothing is not guaranteed to improve every signal.
+## Evaluation design
 
-## Scientific safeguards
+- Seeded measurement noise is added to training observations.
+- Entire trajectories, not individual time points, are assigned to train or test.
+- Sparse polynomial regression is fitted on training trajectories only.
+- Evaluation uses the analytic vector field at clean held-out states.
+- Reports include per-target RMSE, relative RMSE, per-test-trajectory RMSE, and the across-test-trajectory mean and standard deviation.
+- The trajectory-level standard deviation is descriptive spread, not a confidence interval.
 
-- Synthetic data is identified as synthetic.
-- Train/test splitting is performed by trajectory, not individual time points.
-- Derivative estimates depend on sampling, noise, window size, and polynomial degree.
-- Held-out vector-field error is distinct from training fit.
-- Causal claims require defensible identification assumptions.
-- Record provenance, parameters, splits, metrics, and limitations.
-- Do not claim novelty without literature review and independent validation.
+## Scientific safeguards and limitations
+
+- The polynomial feature family can contain the known benchmark equations.
+- Lorenz trajectories are sensitive to initial conditions and numerical integration.
+- Smoothing may reduce variance while increasing bias.
+- Results depend on noise, sampling interval, window, threshold, and identifiability.
+- These synthetic tests do not validate field data, causal claims, or scientific novelty.
+- Repeat across seeds and pre-specify analysis settings before comparing results.
 
 ## Current scope
 
-- Numeric CSV validation and deterministic RK4 Lotka–Volterra simulator.
-- Sparse polynomial regression baseline.
-- Reproducible noisy, multi-trajectory benchmark.
+- Deterministic RK4 simulators for three dynamical systems.
 - Local-polynomial and finite-difference derivative estimators.
-- Trajectory-level holdout evaluation and JSON reports.
-- CLI, unit tests, and GitHub Actions CI.
-
-## Roadmap
-
-1. Reproducible baselines and trajectory-holdout benchmark.
-2. Noise-aware derivative estimators (current).
-3. Benchmark suite across multiple dynamical systems.
-4. Uncertainty estimation and sensitivity analysis.
-5. Public-data case studies and independent replication.
+- Sparse polynomial regression baseline.
+- Reproducible trajectory-level holdout benchmarks.
+- Per-trajectory evaluation spread and JSON provenance.
+- Numeric CSV validation, CLI, tests, and GitHub Actions CI.
 
 ## License
 
