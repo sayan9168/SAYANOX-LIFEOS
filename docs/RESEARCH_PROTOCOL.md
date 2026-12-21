@@ -48,6 +48,16 @@ All are fixed-step RK4 synthetic benchmarks with known vector fields, not eviden
 4. Report coefficient RMSE over the union of active supports.
 5. Do not interpret synthetic support recovery as evidence of real-world discovery.
 
+## LIFEOS-R009: blocked cross-validation and residual diagnostics
+
+1. Predeclare the number of contiguous folds, polynomial degree and sparsity threshold.
+2. Hold out each contiguous block in turn and train on all remaining observations.
+3. Report per-fold RMSE, training-mean baseline RMSE, test R² and active-term count.
+4. Preserve out-of-fold residuals in observation order and report shape, spread and lag-1 dependence diagnostics.
+5. Use seeded residual bootstrap only as a resampling summary for the residual mean; do not call it a prediction interval.
+6. Blocked K-fold can train on observations later than a held-out block. Use a predeclared forward-time holdout for forecasting claims.
+7. Use nested validation or a separate untouched test set when tuning thresholds or model families.
+
 ## Threats to validity
 
 - Polynomial features may contain the known ground-truth terms.
@@ -56,3 +66,4 @@ All are fixed-step RK4 synthetic benchmarks with known vector fields, not eviden
 - Low test error does not establish causality, novelty or real-world validity.
 - Repeated-seed quantiles are not calibrated confidence intervals.
 - AIC/BIC on fitting data do not replace independent predictive validation.
+- Temporal dependence can make blocked-fold metrics optimistic.

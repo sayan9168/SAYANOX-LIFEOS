@@ -60,6 +60,15 @@ def main():
     _common_benchmark_options(sensitivity); sensitivity.add_argument("--seed",type=int,default=7)
     sensitivity.add_argument("--noise-levels",default="0,0.01,0.02,0.05")
     sensitivity.add_argument("--thresholds",default="0.01,0.05,0.1")
+    validate=sub.add_parser("validate",help="run blocked cross-validation and residual diagnostics")
+    validate.add_argument("--input",type=Path,required=True)
+    validate.add_argument("--target",choices=["prey","predator"],required=True)
+    validate.add_argument("--degree",type=int,default=2)
+    validate.add_argument("--threshold",type=float,default=0.05)
+    validate.add_argument("--folds",type=int,default=5)
+    validate.add_argument("--bootstrap",type=int,default=1000)
+    validate.add_argument("--seed",type=int,default=7)
+    validate.add_argument("--output",type=Path,required=True)
     args=parser.parse_args(); args.output.parent.mkdir(parents=True,exist_ok=True)
     if args.command=="simulate":
         result=lotka_volterra(args.steps,args.dt)
@@ -82,6 +91,14 @@ def main():
             system=args.system,trajectories=args.trajectories,steps=args.steps,dt=args.dt,
             train_fraction=args.train_fraction,degree=args.degree,derivative_method=args.derivative_method,
             derivative_window=args.derivative_window)
+    elif args.command=="validate":
+        state,target=_load_discovery_data(args.input,args.target)
+        from lifeos.diagnostics import blocked_cross_validation, residual_diagnostics
+        report=blocked_cross_validation(state,target,n_splits=args.folds,degree=args.degree,threshold=args.threshold)
+        residuals=np.asarray(report.pop("out_of_fold_residuals"),dtype=float)
+        report["residual_diagnostics"]=residual_diagnostics(residuals,n_bootstrap=args.bootstrap,seed=args.seed)
+        report.update({"target":args.target,"input":str(args.input),"seed":args.seed,
+            "bootstrap_resamples":args.bootstrap})
     elif args.command=="model-select":
         state,derivative=_load_discovery_data(args.input,args.target)
         report=compare_sparse_models(state,derivative,

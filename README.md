@@ -29,23 +29,21 @@ Logistic and Lorenz systems are also supported. Use a smaller time step for Lore
 
 ## v0.6 model validation features
 
-### Sparse model selection
+- Sparse model comparison using AIC/BIC on supplied fitting data.
+- Known-equation support recovery scoring with precision, recall, F1 and coefficient error.
+- AIC/BIC do not replace independent predictive validation.
 
-    lifeos model-select --input data.csv --target prey --degree 2 --thresholds 0.001,0.01,0.05,0.1 --output artifacts/model-selection.json
+## v0.7 statistical validation
 
-The report compares active-term count, in-sample RMSE, R², AIC and BIC. The selected threshold minimizes BIC, with AIC as tie-breaker. This is a fitting-data diagnostic, not unbiased predictive validation; use an independent holdout or nested validation for that.
+Run contiguous blocked cross-validation and residual diagnostics:
 
-### Equation recovery scoring
+    lifeos validate --input data.csv --target prey --degree 2 --threshold 0.05 --folds 5 --bootstrap 1000 --seed 7 --output artifacts/validation.json
 
-When ground truth is independently known:
+The CSV must contain uniformly sampled, increasing `time` plus `prey` and `predator` columns. The command estimates the target derivative using `numpy.gradient`, then reports fold RMSE, a training-mean baseline, test R², active-term counts and out-of-fold residual diagnostics.
 
-    from lifeos.validation import equation_recovery_metrics
-    result = equation_recovery_metrics(
-        {"1": 2.0, "x1": 3.0},
-        [{"term": "1", "coefficient": 2.0}, {"term": "x1", "coefficient": 3.0}],
-    )
+Residual summaries include mean, spread, median, lag-1 autocorrelation, moment skewness, excess kurtosis and a descriptive Durbin–Watson statistic. A seeded percentile bootstrap summarizes uncertainty in the residual mean.
 
-This reports support precision, recall, F1, false positives/negatives and coefficient RMSE over the union of active terms. Do not use it when ground truth is unknown.
+**Important:** blocked K-fold trains on all rows outside each held-out block, including rows later in time. It is not forward forecasting. For forecasting claims, use a predeclared forward-time holdout. If thresholds or model families are tuned, use nested validation or a separate untouched test set. Bootstrap intervals assume the residual resampling scheme is meaningful; autocorrelation can invalidate naive iid interpretations.
 
 ## Included systems
 
@@ -60,7 +58,7 @@ All systems use deterministic initial-condition schedules and fixed-step classic
 ## Evaluation design
 
 - Seeded measurement noise is added to observed training trajectories.
-- Entire trajectories, not individual time points, are assigned to train or test.
+- Entire trajectories, not individual time points, are assigned to train or test in the simulator benchmark.
 - Sparse polynomial regression is fitted on training trajectories only.
 - Evaluation uses the analytic vector field at clean held-out states.
 - Reports include per-target RMSE, relative RMSE and per-test-trajectory RMSE.
@@ -72,6 +70,7 @@ All systems use deterministic initial-condition schedules and fixed-step classic
 - Lorenz trajectories are sensitive to initial conditions and numerical integration.
 - Repeated-seed quantiles are not calibrated confidence intervals.
 - Synthetic tests do not validate field data, causal claims or scientific novelty.
+- Blocked K-fold is not a substitute for forward-time forecasting evaluation.
 
 ## Current scope
 
@@ -80,6 +79,7 @@ All systems use deterministic initial-condition schedules and fixed-step classic
 - Sparse polynomial regression and trajectory-holdout benchmarks.
 - Repeated-seed robustness and noise/threshold sensitivity.
 - AIC/BIC model comparison and known-equation support recovery scoring.
+- Blocked cross-validation and residual diagnostics.
 - Numeric CSV validation, JSON reports, CLI, tests and GitHub Actions CI.
 
 ## License
