@@ -44,14 +44,6 @@ Save reports as JSON objects, optionally fingerprint datasets with SHA-256, deri
 3. Preserve the original JSON as the machine-readable source of record.
 4. Treat HTML as a presentation artifact, not an independent validation result.
 
-## Threats to validity
-- Polynomial feature libraries may contain known ground-truth terms.
-- Synthetic systems do not validate field observations.
-- Lorenz trajectories are sensitive to initial conditions and numerical integration.
-- Temporal dependence can make blocked-fold metrics optimistic.
-- AIC/BIC do not replace held-out evaluation.
-- Provenance fingerprints do not prove scientific validity.
-
 ## LIFEOS-R013: expanding-window forward validation
 1. Preserve observation order and reserve an initial training prefix.
 2. Partition later observations into contiguous test blocks.
@@ -69,3 +61,27 @@ Save reports as JSON objects, optionally fingerprint datasets with SHA-256, deri
 
 ## LIFEOS-R015: registry integrity audit
 Recompute SHA-256 for each registered report and optional dataset. Classify each artifact as match, mismatch, not recorded or unverifiable. Hash agreement establishes byte equality only, not source authenticity or scientific validity.
+
+## LIFEOS-R016: reproducibility record
+For every reported experiment, preserve enough information for an independent researcher to understand and attempt to reproduce it:
+1. Record the LIFEOS version and exact commit or archived DOI version.
+2. Record Python, NumPy, and relevant dependency versions.
+3. Preserve dataset origin, license, preprocessing steps, and checksums where appropriate.
+4. Record model configuration, solver settings, random seeds, and data partitions.
+5. Predeclare primary metrics and validation protocol.
+6. Preserve machine-readable outputs and document failed or inconclusive runs.
+7. Keep confirmatory data separate from model selection and calibration data.
+
+## Threats to validity
+
+- Polynomial feature libraries may contain known ground-truth terms.
+- Synthetic systems do not validate field observations.
+- Lorenz trajectories are sensitive to initial conditions and numerical integration.
+- Temporal dependence can make blocked-fold metrics optimistic.
+- AIC/BIC do not replace held-out evaluation.
+- Conformal coverage assumptions can fail under serial dependence or distribution shift.
+- Provenance fingerprints do not prove data authenticity or scientific validity.
+
+## Software citation
+
+The archived software record is identified by [DOI 10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041). Consult [CITATION.md](CITATION.md) for citation and reproducibility instructions.
