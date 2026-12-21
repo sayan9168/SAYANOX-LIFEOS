@@ -23,6 +23,7 @@ from lifeos.validation import compare_sparse_models
 from lifeos.competition import compete_models
 from lifeos.parameters import estimate_lotka_volterra_parameters
 from lifeos.stability import analyze_lotka_volterra_stability
+from lifeos.bifurcation import logistic_map_bifurcation, estimate_logistic_map_lyapunov
 from lifeos.research import (compare_experiments, export_bundle, propose_hypothesis,
                              symbolic_regression)
 
@@ -157,8 +158,39 @@ def main():
     stability = sub.add_parser("stability", help="analyze local stability of the Lotka-Volterra coexistence equilibrium")
     stability.add_argument("--parameters", type=Path, required=True, help="JSON object containing alpha, beta, gamma, delta")
     stability.add_argument("--output", type=Path, required=True)
+    bifurcation = sub.add_parser("bifurcation", help="sweep logistic-map parameter values and estimate Lyapunov exponents")
+    bifurcation.add_argument("--r-values", default="2.8,3.2,3.5,3.7,3.9,4.0")
+    bifurcation.add_argument("--x0", type=float, default=0.213)
+    bifurcation.add_argument("--iterations", type=int, default=1200)
+    bifurcation.add_argument("--transient", type=int, default=800)
+    bifurcation.add_argument("--samples", type=int, default=80)
+    bifurcation.add_argument("--output", type=Path, required=True)
+    lyapunov = sub.add_parser("lyapunov", help="estimate logistic-map finite-time Lyapunov exponent")
+    lyapunov.add_argument("--r", type=float, required=True)
+    lyapunov.add_argument("--x0", type=float, default=0.213)
+    lyapunov.add_argument("--iterations", type=int, default=5000)
+    lyapunov.add_argument("--transient", type=int, default=1000)
+    lyapunov.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    if args.command == "bifurcation":
+        try:
+            rates = [float(value.strip()) for value in args.r_values.split(",") if value.strip()]
+        except ValueError as exc:
+            raise SystemExit("--r-values must be comma-separated numbers") from exc
+        report = logistic_map_bifurcation(rates, x0=args.x0, iterations=args.iterations,
+            transient=args.transient, samples_per_parameter=args.samples)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        print(f"Wrote bifurcation report to {args.output}")
+        return
+    if args.command == "lyapunov":
+        report = estimate_logistic_map_lyapunov(args.r, x0=args.x0,
+            iterations=args.iterations, transient=args.transient)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        print(f"Wrote Lyapunov report to {args.output}")
+        return
     if args.command == "stability":
         report = analyze_lotka_volterra_stability(json.loads(args.parameters.read_text(encoding="utf-8")))
         args.output.parent.mkdir(parents=True, exist_ok=True)

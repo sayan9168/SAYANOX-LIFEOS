@@ -9,6 +9,6 @@ LIFEOS is a Python 3.11+, NumPy-first package with a local/offline core. Current
 - `data`, `reporting`: strict numeric CSV ingestion, structural audit and safe HTML presentation.
 - `experiments`, `audit`: local provenance registry and integrity checking.
 - `research`: dataset fingerprints, hypothesis proposals, bounded symbolic search, resampling summary, report comparison and reproducibility bundles.
-- `parameters`: exploratory least-squares estimation of Lotka–Volterra rate parameters with conditioning and residual diagnostics.\n- `cli`: command parsing and serialization; scientific algorithms remain importable APIs.
+- `parameters`: exploratory least-squares estimation of Lotka–Volterra rate parameters with conditioning and residual diagnostics.\n- `bifurcation`: logistic-map parameter sweeps, orbit samples and finite-time Lyapunov diagnostics.\n- `cli`: command parsing and serialization; scientific algorithms remain importable APIs.
 
 Extension interfaces should keep algorithm implementations separate from orchestration and presentation. Future dataset provenance, visualization, orchestration, model-selection and agent adapters should be optional modules, with no cloud/API requirement in the core. The current code does not implement causal discovery, general PDE discovery, physics-law discovery, or scientific-agent integration. Hypotheses and equation candidates are proposals, not facts. Validation design and domain assumptions remain the researcher's responsibility.
