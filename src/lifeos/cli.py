@@ -25,6 +25,7 @@ from lifeos.parameters import estimate_lotka_volterra_parameters
 from lifeos.stability import analyze_lotka_volterra_stability
 from lifeos.bifurcation import logistic_map_bifurcation, estimate_logistic_map_lyapunov
 from lifeos.orchestration import run_experiment_plan
+from lifeos.optimization import optimize_benchmark
 from lifeos.research import (compare_experiments, export_bundle, propose_hypothesis,
                              symbolic_regression)
 
@@ -172,11 +173,22 @@ def main():
     lyapunov.add_argument("--iterations", type=int, default=5000)
     lyapunov.add_argument("--transient", type=int, default=1000)
     lyapunov.add_argument("--output", type=Path, required=True)
+    optimize = sub.add_parser("optimize", help="search a bounded benchmark hyperparameter grid")
+    optimize.add_argument("--input", type=Path, required=True)
+    optimize.add_argument("--max-trials", type=int, default=64)
+    optimize.add_argument("--output", type=Path, required=True)
     plan = sub.add_parser("run-plan", help="run a local sequential experiment plan from JSON")
     plan.add_argument("--input", type=Path, required=True, help="JSON array of experiments")
     plan.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    if args.command == "optimize":
+        specification = json.loads(args.input.read_text(encoding="utf-8"))
+        report = optimize_benchmark(specification["base_config"], specification["search_space"], max_trials=args.max_trials)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        print(f"Wrote optimization report to {args.output}")
+        return
     if args.command == "run-plan":
         plan_data = json.loads(args.input.read_text(encoding="utf-8"))
         def benchmark_runner(config):

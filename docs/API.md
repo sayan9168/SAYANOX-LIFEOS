@@ -31,3 +31,8 @@ All core features use NumPy and run locally; arrays should be finite float data.
 - `lifeos.numerical.compare_ode_solvers(...) -> dict`: compares Euler and RK4 trajectories on the same grid. Solver disagreement is not a calibrated error estimate.
 
 No API implements causal discovery, general PDE discovery, physics-law discovery, or universal symbolic regression.
+
+
+## Benchmark optimization
+
+`lifeos.optimization.optimize_benchmark(base_config, search_space, max_trials=64)` performs bounded Cartesian search over allowlisted benchmark parameters. It selects by mean held-out vector-field RMSE; because the benchmark holdout is reused, final evaluation requires a separate untouched test set.

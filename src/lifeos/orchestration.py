@@ -1,7 +1,7 @@
 """Deterministic local experiment orchestration with explicit failure records."""
 from __future__ import annotations
 from datetime import UTC, datetime
-from typing import Callable, Any
+from collections.abc import Callable
 import hashlib
 import json
 
@@ -39,7 +39,7 @@ def run_experiment_plan(plan: list[dict], runners: dict[str, Callable[[dict], di
             results.append({"id": experiment_id, "kind": kind, "status": "success",
                             "config_sha256": digest, "started_at_utc": started,
                             "result": output})
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - persist runner failures in the plan report
             results.append({"id": experiment_id, "kind": kind, "status": "failed",
                             "config_sha256": digest, "started_at_utc": started,
                             "error_type": type(exc).__name__, "error": str(exc)})

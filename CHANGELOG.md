@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased — v1.2 development
+- Added bounded Cartesian hyperparameter search for synthetic benchmarks, trial caps, deterministic tie-breaking, per-target metrics, CLI support and tests.
+- Fixed orchestration lint findings while retaining explicit runner-failure records.
 - Added an exploratory Lotka–Volterra parameter estimator using finite-difference derivatives and linear least squares.
 - Added identifiability/conditioning diagnostics, residual metrics, CLI workflow and tests.
 - Explicitly documents noise sensitivity and model-assumption limitations.

@@ -119,6 +119,14 @@ The Python API provides fixed-step Euler and classical RK4 integration for finit
 
 `compare_ode_solvers` compares both methods on a shared grid. Solver disagreement is not a calibrated error estimate; validate with analytic solutions or step refinement.
 
+## Bounded benchmark hyperparameter search
+
+Create a JSON file with `base_config` and `search_space`, for example:
+
+    {"base_config":{"system":"logistic","trajectories":8,"steps":300,"seed":7},"search_space":{"degree":[1,2,3],"threshold":[0.01,0.05,0.1]}}
+
+Run `lifeos optimize --input search.json --max-trials 64 --output artifacts/search.json`. The bounded Cartesian search selects the lowest mean held-out vector-field RMSE. Since the benchmark holdout is reused for selection, the winning score is optimistic; use a separate untouched test set for final evaluation.
+
 ## Cite this software
 
 If you use SAYANOX LIFEOS in research, consult the archived software citation [DOI 10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041). Citation metadata is provided in [CITATION.cff](CITATION.cff); see the [citation and reproducibility guide](docs/CITATION.md). Cite the precise archived version actually used.
