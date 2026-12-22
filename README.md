@@ -127,6 +127,10 @@ Create a JSON file with `base_config` and `search_space`, for example:
 
 Run `lifeos optimize --input search.json --max-trials 64 --output artifacts/search.json`. The bounded Cartesian search selects the lowest mean held-out vector-field RMSE. Since the benchmark holdout is reused for selection, the winning score is optimistic; use a separate untouched test set for final evaluation.
 
+## Benchmark ablation analysis
+
+Create a JSON specification containing a `base_config` and named `ablations`, each with explicit parameter overrides. Example: `{"base_config":{"system":"logistic","trajectories":8,"steps":300,"seed":7},"ablations":[{"name":"without-smoothing","overrides":{"derivative_method":"gradient"}},{"name":"degree-one","overrides":{"degree":1}}]}`. Run `lifeos ablate --input ablations.json --output artifacts/ablation.json`. The report includes baseline and per-variant RMSE, per-target metrics, and deltas. This is a diagnostic comparison on reused synthetic benchmark holdouts, not causal feature attribution.
+
 ## Cite this software
 
 If you use SAYANOX LIFEOS in research, consult the archived software citation [DOI 10.5281/zenodo.25472041](https://doi.org/10.5281/zenodo.25472041). Citation metadata is provided in [CITATION.cff](CITATION.cff); see the [citation and reproducibility guide](docs/CITATION.md). Cite the precise archived version actually used.

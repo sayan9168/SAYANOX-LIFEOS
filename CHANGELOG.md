@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — v1.2 development
+- Added one-factor-at-a-time benchmark ablation analysis with baseline comparison, per-target metrics, RMSE deltas, CLI support and validation tests.
 - Added bounded Cartesian hyperparameter search for synthetic benchmarks, trial caps, deterministic tie-breaking, per-target metrics, CLI support and tests.
 - Fixed orchestration lint findings while retaining explicit runner-failure records.
 - Added an exploratory Lotka–Volterra parameter estimator using finite-difference derivatives and linear least squares.

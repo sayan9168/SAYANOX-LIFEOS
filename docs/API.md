@@ -36,3 +36,6 @@ No API implements causal discovery, general PDE discovery, physics-law discovery
 ## Benchmark optimization
 
 `lifeos.optimization.optimize_benchmark(base_config, search_space, max_trials=64)` performs bounded Cartesian search over allowlisted benchmark parameters. It selects by mean held-out vector-field RMSE; because the benchmark holdout is reused, final evaluation requires a separate untouched test set.
+
+
+- `lifeos.ablation.run_benchmark_ablation(base_config, ablations) -> dict`: one-factor-at-a-time named override comparisons against a baseline benchmark, with aggregate/per-target RMSE deltas. Uses the same benchmark protocol and seed; not causal attribution or independent confirmation.

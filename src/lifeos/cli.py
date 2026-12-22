@@ -26,6 +26,7 @@ from lifeos.stability import analyze_lotka_volterra_stability
 from lifeos.bifurcation import logistic_map_bifurcation, estimate_logistic_map_lyapunov
 from lifeos.orchestration import run_experiment_plan
 from lifeos.optimization import optimize_benchmark
+from lifeos.ablation import run_benchmark_ablation
 from lifeos.research import (compare_experiments, export_bundle, propose_hypothesis,
                              symbolic_regression)
 
@@ -177,11 +178,21 @@ def main():
     optimize.add_argument("--input", type=Path, required=True)
     optimize.add_argument("--max-trials", type=int, default=64)
     optimize.add_argument("--output", type=Path, required=True)
+    ablate = sub.add_parser("ablate", help="run one-factor-at-a-time benchmark ablation analysis")
+    ablate.add_argument("--input", type=Path, required=True, help="JSON with base_config and ablations")
+    ablate.add_argument("--output", type=Path, required=True)
     plan = sub.add_parser("run-plan", help="run a local sequential experiment plan from JSON")
     plan.add_argument("--input", type=Path, required=True, help="JSON array of experiments")
     plan.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    if args.command == "ablate":
+        specification = json.loads(args.input.read_text(encoding="utf-8"))
+        report = run_benchmark_ablation(specification["base_config"], specification["ablations"])
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        print(f"Wrote ablation report to {args.output}")
+        return
     if args.command == "optimize":
         specification = json.loads(args.input.read_text(encoding="utf-8"))
         report = optimize_benchmark(specification["base_config"], specification["search_space"], max_trials=args.max_trials)
